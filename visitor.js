@@ -75,6 +75,11 @@
   let memberMarkers = [];
   let memberMoveTimer = null;
   let mapSheetOpen = false;
+  let memberLocations = {}; // name → {lat, lng, ts}
+  let memberMarkerMap = {}; // name → naver.maps.Marker (실제 위치 마커)
+  let fbDb = null;
+  let fbGroupRef = null;
+  let naverMapEl = null; // DOM element that naverMap is attached to
 
   // ===== 에버랜드 집합장소 후보 =====
   // fallback 좌표 보유 → geocoder 성공 시 실제 좌표로 교체됨
@@ -121,11 +126,21 @@
   }
   function header() {
     return `<header class="pv-header">
-<div>
-<button type="button" class="pv-logo-home" data-pv-view="home" aria-label="파크톡 홈으로 이동"><img class="pv-logo" src="assets/parktalk-logo-transparent.png" alt="ParkTalk 파크톡 로고"></button>
-<span class="pv-role">VISITOR</span>
+<button type="button" class="pv-header-brand" data-pv-view="home" aria-label="파크톡 홈으로 이동">
+<svg class="pv-header-brand-icon ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+<span class="pv-header-brand-name">파크톡</span>
+</button>
+<div class="pv-header-right">
+<button type="button" class="icon-btn" data-pv-view="explore" title="검색" aria-label="검색">
+<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+</button>
+<button type="button" class="icon-btn" data-pv-action="notices" title="알림" aria-label="알림 보기">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>
+</button>
+<button type="button" class="icon-btn pv-menu-btn" data-pv-action="sidebar-toggle" aria-label="메뉴 열기">
+<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
 </div>
-<button type="button" class="pv-profile-shortcut" data-pv-view="profile" aria-label="앱 설정 열기">${window.ParkProfiles.avatar(window.ParkAuth.id(),userName)}</button>
 </header>`;
   }
   function title(eyebrow, heading, description) {
@@ -152,7 +167,7 @@
 <h2>일행과 연결하기</h2>
 <span>STEP 01</span>
 </div>
-      <button type="button" class="pv-discover-card" data-pv-view="explore">${icon("search")}<span><strong>카피바라 · 간식 어디 있지?</strong><small>동물과 먹거리를 검색하고 구역 안내 보기</small></span>${icon("arrow")}</button>
+      <button type="button" class="pv-discover-card" data-pv-view="explore">${icon("search")}<span><strong>통합 검색</strong><small>음식·놀이기구·동물·이용 안내를 한 번에 찾기</small></span>${icon("arrow")}</button>
       ${
         group
           ? `<div class="pv-current-group">
@@ -273,22 +288,9 @@
   function boardPage() {
     return `<div class="pv-content">${window.ParkBoards.page('visitor', boardKind)}</div>`;
   }
+  // 상단 검색 = 통합 검색. 캐스트 모드와 같은 화면(park-search.js)을 쓴다.
   function explorePage() {
-    const query = searchTerm.trim().toLowerCase();
-    const wantsAnimal = /카피바라|capybara|뿌빠/.test(query);
-    const wantsSnack = /핫도그|츄러스|간식/.test(query);
-    const matches = !query ? places : wantsAnimal || wantsSnack
-      ? places.filter((place) => (wantsAnimal && place.kind === "동물") || (wantsSnack && place.kind === "간식"))
-      : places.filter((place) => `${place.name} ${zones[place.zone]} ${place.terms}`.toLowerCase().includes(query));
-    return `<div class="pv-content pv-explore">
-      ${title("파크 탐색", "어디로 가고 싶나요?", "동물과 간식 매장을 검색해 목적지 구역을 확인해 보세요.")}
-      <form id="pv-search-form" class="pv-search-form"><label for="pv-place-query">장소 또는 먹거리 검색</label><div><input id="pv-place-query" name="query" value="${escapeHtml(searchTerm)}" placeholder="카피바라, 핫도그, 츄러스" autocomplete="off"><button type="submit">검색</button></div></form>
-      <div class="pv-query-chips"><button type="button" data-pv-query="카피바라">${icon("paw")} 카피바라</button><button type="button" data-pv-query="핫도그">${icon("hotdog")} 핫도그</button><button type="button" data-pv-query="츄러스">${icon("churros")} 츄러스</button></div>
-      <div class="pv-section-heading"><h2>${searchTerm ? "검색 결과" : "추천 장소"}</h2><span>${matches.length}곳</span></div>
-      ${matches.length ? `<div class="pv-place-list">${matches.map((place) => `<button type="button" class="pv-place-card" data-pv-destination="${place.id}"><span class="pv-place-emoji">${icon(place.kind === "동물" ? "paw" : "food")}</span><span><small>${place.kind} · ${zones[place.zone]} · 공식 지도 ${place.number}번</small><strong>${place.name}</strong><em>${place.detail}</em></span>${icon("arrow")}</button>`).join("")}</div>` : '<div class="pv-empty-note">검색 결과가 없어요. 카피바라, 핫도그 또는 츄러스로 다시 검색해 보세요.</div>'}
-      <p class="pv-guide-note">2025년 11월 에버랜드 공식 가이드 기준입니다. 동물 전시와 메뉴·매장 운영은 현장에서 달라질 수 있어요.</p>
-      <a class="pv-guide-link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">에버랜드 공식 가이드 지도 보기 ↗</a>
-    </div>`;
+    return window.ParkSearch.page("visitor", { back: 'data-pv-view="home"' });
   }
   function routePage() {
     const place = places.find((item) => item.id === destinationId) || places[0];
@@ -402,14 +404,35 @@ ${group.consent
     const el = document.getElementById('pv-naver-map');
     if (!el) return;
     if (typeof naver === 'undefined' || !naver.maps) { setTimeout(initNaverMap, 200); return; }
+    if (naverMap && naverMapEl === el) {
+      // 같은 DOM 엘리먼트 — 재초기화 불필요, Firebase만 확인
+      if (group?.consent && !fbGroupRef) connectFirebase();
+      return;
+    }
     naverMap = new naver.maps.Map(el, {
       center: new naver.maps.LatLng(37.2941, 127.2027),
       zoom: 17,
     });
+    naverMapEl = el;
     if (gps?.lat) placeUserMarker(gps.lat, gps.lng);
     if (closestPoint) placeClosestMarker(closestPoint.lat, closestPoint.lng);
     initSimMemberMarkers();
     geocodeMeetingPoints();
+    connectFirebase();
+    if (!gps?.lat && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+          placeUserMarker(gps.lat, gps.lng);
+          closestPoint = findClosest(gps.lat, gps.lng);
+          if (closestPoint) placeClosestMarker(closestPoint.lat, closestPoint.lng);
+          if (group?.consent) sendLocationFb(gps.lat, gps.lng);
+          render();
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+      );
+    }
   }
 
   function placeUserMarker(lat, lng) {
@@ -453,7 +476,7 @@ ${group.consent
   }
 
   // Cloudflare Worker URL — 배포 후 채워넣기
-  const DIRECTION_WORKER_URL = 'https://51ddc8cc.parktalk.pages.dev/directions';
+  const DIRECTION_WORKER_URL = 'https://parktalk.pages.dev/directions';
 
   function drawRouteSimulated(fromLat, fromLng, toLat, toLng) {
     if (routePolyline) routePolyline.setMap(null);
@@ -509,6 +532,96 @@ ${group.consent
     memberMoveTimer = null;
     memberMarkers.forEach(m => m.setMap(null));
     memberMarkers = [];
+    Object.values(memberMarkerMap).forEach(m => m.setMap(null));
+    memberMarkerMap = {};
+  }
+
+  // ── Firebase 실시간 위치 공유 ─────────────────────────────────
+  const FB_CONFIG = {
+    apiKey: "AIzaSyBY_vmvAWoycxBQlzWQO2FeidnzzO0GU_Q",
+    databaseURL: "https://parktalk-23324-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "parktalk-23324",
+    appId: "1:622889513:web:797dfec786a5da84eeaa38"
+  };
+
+  function initFb() {
+    if (fbDb) return true;
+    if (typeof firebase === 'undefined') return false;
+    try {
+      const app = firebase.apps.length ? firebase.apps[0] : firebase.initializeApp(FB_CONFIG);
+      fbDb = firebase.database(app);
+      return true;
+    } catch { return false; }
+  }
+
+  function connectFirebase() {
+    if (!group?.code || !group?.consent) return;
+    if (!initFb()) return;
+    disconnectFirebase();
+
+    fbGroupRef = fbDb.ref(`groups/${group.code}/members`);
+    fbGroupRef.on('value', (snap) => {
+      const data = snap.val() || {};
+      memberLocations = {};
+      for (const [name, loc] of Object.entries(data)) {
+        if (name !== userName) memberLocations[name] = loc;
+      }
+      refreshMemberMarkers();
+    });
+  }
+
+  function disconnectFirebase() {
+    if (fbGroupRef) { fbGroupRef.off(); fbGroupRef = null; }
+    memberLocations = {};
+  }
+
+  function sendLocationFb(lat, lng) {
+    if (!initFb() || !group?.code) return;
+    const ref = fbDb.ref(`groups/${group.code}/members/${userName}`);
+    ref.set({ lat, lng, ts: Date.now() });
+    ref.onDisconnect().remove();
+  }
+
+  function removeLocationFb() {
+    if (fbDb && group?.code) fbDb.ref(`groups/${group.code}/members/${userName}`).remove();
+  }
+
+  function refreshMemberMarkers() {
+    if (Object.keys(memberLocations).length > 0) {
+      clearInterval(memberMoveTimer);
+      memberMoveTimer = null;
+      memberMarkers.forEach(m => m.setMap(null));
+      memberMarkers = [];
+    }
+    Object.values(memberMarkerMap).forEach(m => m.setMap(null));
+    memberMarkerMap = {};
+    for (const [name, loc] of Object.entries(memberLocations)) {
+      upsertMemberMarker(name, loc.lat, loc.lng);
+    }
+  }
+
+  function upsertMemberMarker(name, lat, lng) {
+    if (!naverMap) return;
+    if (memberMarkerMap[name]) {
+      memberMarkerMap[name].setPosition(new naver.maps.LatLng(lat, lng));
+    } else {
+      const idx = Object.keys(memberMarkerMap).length;
+      const marker = new naver.maps.Marker({
+        position: new naver.maps.LatLng(lat, lng),
+        map: naverMap,
+        title: name,
+        icon: {
+          content: `<div class="pv-member-pin pv-member-${(idx + 1) % 4}">${escapeHtml(name.slice(0, 1))}</div>`,
+          anchor: new naver.maps.Point(16, 16),
+        },
+        zIndex: 5,
+      });
+      memberMarkerMap[name] = marker;
+    }
+  }
+
+  function removeMemberMarker(name) {
+    if (memberMarkerMap[name]) { memberMarkerMap[name].setMap(null); delete memberMarkerMap[name]; }
   }
 
   function initSimMemberMarkers() {
@@ -559,11 +672,13 @@ ${group.consent
   }
 
   function clearMapState() {
+    disconnectFirebase();
     if (userMarker) { userMarker.setMap(null); userMarker = null; }
     if (closestMarker) { closestMarker.setMap(null); closestMarker = null; }
     if (routePolyline) { routePolyline.setMap(null); routePolyline = null; }
     clearMemberMarkers();
     naverMap = null;
+    naverMapEl = null;
     closestPoint = null;
     routeMode = false;
   }
@@ -577,7 +692,7 @@ ${group.consent
       board: "방문객 게시판",
       create: "그룹 만들기",
       join: "그룹 참여",
-      explore: "파크 탐색",
+      explore: "통합 검색",
       route: "목적지 안내",
       consent: "위치 표시 설정",
       map: "일행 지도",
@@ -618,6 +733,7 @@ ${group.consent
 </div>
 </div>${notice ? `<div class="pv-toast" role="status">${escapeHtml(notice)}</div>` : ""}`;
     if (view === 'map' && group) requestAnimationFrame(initNaverMap);
+    if (view === 'explore') window.ParkSearch.focus('visitor');
   }
   // 새로고침해도 다시 열 수 있는 화면(다른 화면은 직전 선택 상태가 필요해서 홈으로 돌아간다)
   const RESTORABLE = ["home", "board", "group", "map", "profile", "explore", "create", "join"];
@@ -677,6 +793,7 @@ ${group.consent
       case "consent":
         if (!group) return;
         if (group.consent) {
+          removeLocationFb();
           group.consent = false;
           gps = null;
           closestPoint = null;
@@ -692,6 +809,7 @@ ${group.consent
         group.consent = true;
         saveGroup(group);
         setView("map");
+        connectFirebase();
         break;
       case "locate":
         if (!group?.consent) return setView("consent");
@@ -701,13 +819,14 @@ ${group.consent
           (position) => {
             gps = { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
             placeUserMarker(gps.lat, gps.lng);
+            sendLocationFb(gps.lat, gps.lng);
             closestPoint = findClosest(gps.lat, gps.lng);
             if (closestPoint) {
               placeClosestMarker(closestPoint.lat, closestPoint.lng);
               midpointSuggestion = true;
               toast(`위치 확인됨 · 가장 가까운 집합장소: ${closestPoint.name}`);
             } else {
-              toast("기기 위치 권한을 확인했어요. 좌표는 저장하거나 전송하지 않습니다.");
+              toast("위치 확인됨 · 그룹원과 위치를 공유해요.");
             }
             render();
           },
@@ -721,6 +840,7 @@ ${group.consent
         break;
       case "revoke":
         if (!group) return;
+        removeLocationFb();
         group.consent = false;
         gps = null;
         closestPoint = null;
@@ -729,10 +849,12 @@ ${group.consent
         toast("위치 표시 동의를 취소했어요.");
         break;
       case "end":
+        removeLocationFb();
         if (group?.source === "created") {
           const groups = demoGroups();
           delete groups[group.code];
           saveDemoGroups(groups);
+          if (fbDb && group?.code) fbDb.ref(`groups/${group.code}`).remove();
         }
         saveGroup(null);
         group = null;
@@ -762,6 +884,14 @@ ${group.consent
         if (naverMap && gps?.lat) naverMap.setCenter(new naver.maps.LatLng(gps.lat, gps.lng));
         render();
         break;
+      case "notices":
+        toast("새 알림이 없어요.");
+        break;
+      case "sidebar-toggle": {
+        const sidebar = root()?.querySelector(".pv-sidebar");
+        if (sidebar) sidebar.classList.toggle("is-open");
+        break;
+      }
       case "logout":
         window.ParkAuth?.logout?.();
         break;
@@ -807,10 +937,9 @@ ${group.consent
       gps = null;
       saveGroup(group);
       saveDemoGroups({ ...demoGroups(), [group.code]: { name, code: group.code, members: [userName], expiresAt: group.expiresAt } });
+      if (initFb()) fbDb.ref(`groups/${group.code}/info`).set({ name, members: [userName], expiresAt: group.expiresAt });
       setView("group");
-      toast(
-        "시연 그룹을 만들었어요. 실제 일행 연결은 서버 구현 후 가능합니다.",
-      );
+      toast("그룹을 만들었어요. 코드를 일행과 공유하세요.");
     } else if (event.target.id === "pv-join-form") {
       event.preventDefault();
       const code = String(new FormData(event.target).get("inviteCode") || "")
@@ -818,25 +947,26 @@ ${group.consent
         .replace(/[^A-Z0-9]/g, "");
       if (!/^[A-Z0-9]{6}$/.test(code))
         return toast("영문과 숫자 6자리 코드를 입력해 주세요.");
-      const matchingGroup = demoGroups()[code];
-      if (!matchingGroup)
-        return toast("이 브라우저에서 만든 시연 그룹을 찾지 못했어요. 다른 기기의 코드는 서버 연결 후 사용할 수 있습니다.");
-      group = {
-        name: matchingGroup.name,
-        code,
-        source: "joined",
-        consent: false,
-        members: [...new Set([...(matchingGroup.members || []), userName])],
-        expiresAt: matchingGroup.expiresAt,
-      };
-      saveDemoGroups({ ...demoGroups(), [code]: { ...matchingGroup, members: group.members } });
-      gps = null;
-      saveGroup(group);
-      sessionStorage.removeItem(INVITE);
-      setView("group");
-      toast(
-        "코드 화면을 체험 중입니다. 다른 사용자와 실제 연결되지는 않았어요.",
-      );
+      const local = demoGroups()[code];
+      if (local) {
+        group = { name: local.name, code, source: "joined", consent: false, members: [...new Set([...(local.members || []), userName])], expiresAt: local.expiresAt };
+        saveDemoGroups({ ...demoGroups(), [code]: { ...local, members: group.members } });
+        gps = null; saveGroup(group); sessionStorage.removeItem(INVITE);
+        setView("group");
+        toast("그룹에 참여했어요!");
+      } else if (initFb()) {
+        toast("그룹을 찾는 중...");
+        fbDb.ref(`groups/${code}/info`).get().then(snap => {
+          const fb = snap.val();
+          if (!fb) return toast("그룹을 찾을 수 없어요. 코드를 확인해 주세요.");
+          group = { name: fb.name, code, source: "joined", consent: false, members: [...new Set([...(fb.members || []), userName])], expiresAt: fb.expiresAt };
+          gps = null; saveGroup(group); sessionStorage.removeItem(INVITE);
+          setView("group");
+          toast("그룹에 참여했어요!");
+        }).catch(() => toast("그룹 조회 중 오류가 발생했어요."));
+      } else {
+        toast("그룹을 찾을 수 없어요. 코드를 확인해 주세요.");
+      }
     }
   }
   window.ParkVisitor = {

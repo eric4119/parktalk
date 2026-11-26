@@ -26,7 +26,7 @@ const navGroups = [
     "grid|부서별 게시판|department",
     "personAdd|신규 캐스트 Q&A|new",
   ],
-  ["소통", "messages|채팅·쪽지|messages", "people|랜덤매칭|matching"],
+  ["소통", "messages|채팅·쪽지|messages"],
   ["생활", "food|식당 메뉴|menu", "calendar|가게 예약|booking"],
   ["동물 친구", "sparkles|동물 키우기|map"],
   ["도움", "sparkles|AI 생활 도우미|ai", "search|분실물·습득물|lost"],
@@ -103,6 +103,29 @@ function head(title, sub, action = "") {
 </div>${action}</div>`;
 }
 
+// ── 페이지별 상단 헤더 ──
+let _defaultTopbarHTML = null;
+function setPageTopbar(title, subtitle, rightHtml = '', leftHtml = '') {
+  const t = document.querySelector('.topbar');
+  if (!t) return;
+  if (!_defaultTopbarHTML) _defaultTopbarHTML = t.innerHTML;
+  const sub = subtitle ? `<small class="page-topbar-sub">${esc(subtitle)}</small>` : '';
+  t.innerHTML = `<div class="top-actions page-topbar-left">${leftHtml}</div><span class="page-topbar-title">${esc(title)}${sub}</span><div class="top-actions page-topbar-actions">${rightHtml}</div>`;
+}
+function restoreTopbar() {
+  const t = document.querySelector('.topbar');
+  if (t && _defaultTopbarHTML) { t.innerHTML = _defaultTopbarHTML; refreshProfile(); }
+}
+const BOARD_LABELS = { board: "게시판", free: "자유게시판", trade: "중고 거래", department: "부서별 게시판", new: "신규 Q&A", qa: "Q&A", praise: "칭찬 게시판", missing: "미아 게시판", lost: "분실물 게시판" };
+const _homeBtn = () => `<button class="icon-btn" data-nav="home" aria-label="홈으로">${iosIcon("home")}</button>`;
+function boardTopbar() {
+  const title = BOARD_LABELS[state.page] || "게시판";
+  setPageTopbar(title, '',
+    `<button class="icon-btn" id="searchToggleBtn" aria-label="검색">${iosIcon("search")}</button><button class="icon-btn" data-pb-write aria-label="글쓰기">${iosIcon("compose")}</button>`,
+    _homeBtn());
+}
+window.ParkTopbar = { set: setPageTopbar, board: boardTopbar };
+
 // ---------- 페이지 ----------
 function sideCards() {
   return `<div class="stack right-col">
@@ -111,25 +134,6 @@ function sideCards() {
 <div class="menu-food">${iosIcon("meal")}</div>
 ${todayMenuPreview()}
 <button class="outline" style="margin-top:12px" data-nav="menu">자세히 보기</button>
-</section>
-<section class="card padded">
-<h2 class="section-title">랜덤매칭 대기방</h2>
-<div class="match-row">
-<span class="match-emoji">${iosIcon("dice")}</span>
-<div>
-<strong>퇴근 후 보드게임</strong>
-<small>20:30 · ${2 + Number(isJoined("퇴근 후 보드게임"))} / 4명</small>
-</div>
-<button class="outline" data-join="퇴근 후 보드게임">${isJoined("퇴근 후 보드게임") ? "참여 취소" : "참여"}</button>
-</div>
-<div class="match-row">
-<span class="match-emoji">${iosIcon("food")}</span>
-<div>
-<strong>같이 저녁 먹어요</strong>
-<small>21:00 · ${3 + Number(isJoined("같이 저녁 먹어요"))} / 4명</small>
-</div>
-<button class="outline" data-join="같이 저녁 먹어요">${isJoined("같이 저녁 먹어요") ? "참여 취소" : "참여"}</button>
-</div>
 </section>
 <section class="card avatar-card">
 <span class="eyebrow">새로운 공간을 준비 중이에요</span>
@@ -140,73 +144,93 @@ ${todayMenuPreview()}
 </div>`;
 }
 function home() {
-  return (
-    head("오늘도 함께, 파크톡", "캐스트의 하루를 더 즐겁게 이어가요.", `<button class="primary" id="writeBtn">＋ 글쓰기</button>`) +
-    `<div class="grid">
+  return `<div class="grid">
 <div class="stack">
+${window.ParkBoards.home()}
+<button class="pb-benefit" data-nav="booking"><span class="promo-icon">${iosIcon("store")}</span><span><strong>근처 가게 단체 혜택</strong><small>제휴 혜택과 예약 문의</small></span><span>›</span></button>
 <div class="quick">
 <button data-nav="new">
 <span class="quick-icon">${iosIcon("board")}</span>신규 캐스트 Q&A</button>
-<button data-nav="matching">
-<span class="quick-icon">${iosIcon("people")}</span>랜덤매칭 참여</button>
-<button data-nav="messages">
-<span class="quick-icon">${iosIcon("messages")}</span>채팅·쪽지</button>
 </div>
-${window.ParkBoards.home()}
-<button class="pb-benefit" data-nav="booking"><span class="promo-icon">${iosIcon("store")}</span><span><strong>근처 가게 단체 혜택</strong><small>제휴 혜택과 예약 문의</small></span><span>›</span></button>
-</div>${sideCards()}</div>`
-  );
+</div>${sideCards()}</div>`;
+}
+
+// 상단 검색 = 통합 검색(장소·음식 메뉴·이용 안내·게시판). 화면은 park-search.js를 일반 사용자 모드와 같이 쓴다.
+// 인기 검색어: 누르면 실제로 결과가 나오는 단어만 둔다(장소·메뉴·공식 안내·바로가기 중 하나 이상).
+const POPULAR_SEARCHES = ["식단", "츄러스", "판다", "카피바라", "유모차", "재입장", "분실물", "제휴 가게", "퍼레이드", "화장실"];
+const SEARCH_SHORTCUTS = [
+  { pattern: /식단|메뉴|밥|점심|저녁|식당|석식|중식/, label: "사원식당 식단 보기", desc: "날짜별 중식·석식 코너와 칼로리", attr: 'data-nav="menu"' },
+  { pattern: /제휴|할인|혜택|가게|예약|회식/, label: "근처 가게 단체 혜택", desc: "에버랜드 주변 가게와 캐스트 제휴 혜택", attr: 'data-nav="booking"' },
+  { pattern: /ai|도우미|챗봇|질문/i, label: "AI 생활 도우미에게 묻기", desc: "공식 안내와 게시판을 근거로 답해 줘요", attr: 'data-nav="ai"' },
+];
+function searchPage() {
+  return window.ParkSearch.page("cast", { back: 'data-nav="home"', popular: POPULAR_SEARCHES, shortcuts: SEARCH_SHORTCUTS });
 }
 // 게시판 페이지id → boards.js의 게시판 종류. board는 마지막으로 보던 게시판을 그대로 연다.
 const BOARD_KINDS = { board: null, free: "free", trade: "trade", department: "department", new: "question", qa: "question", praise: "praise", missing: "missing", lost: "lost" };
 function board() {
   return window.ParkBoards.page("cast", BOARD_KINDS[state.page] || undefined);
 }
-function matching() {
-  return (
-    head("랜덤매칭", "시간과 관심사가 맞는 동료를 만나보세요.") +
-    `<div class="two-cards">${[
-      ["dice", "퇴근 후 보드게임", "20:30", "2 / 4명"],
-      ["food", "같이 저녁 먹어요", "21:00", "3 / 4명"],
-      ["coffee", "쉬는 날 카페 투어", "토요일 14:00", "1 / 4명"],
-      ["car", "주말 카풀", "일요일 18:00", "2 / 3명"],
-    ]
-      .map((x) => `<section class="card padded info-card">
-<div class="match-card-icon">${iosIcon(x[0])}</div>
-<h3>${x[1]}</h3>
-<p>${x[2]} · ${Number(x[3].split("/")[0].trim()) + Number(isJoined(x[1]))} / ${x[3].split("/")[1].trim()} 참여 중</p>
-<button class="outline" data-join="${x[1]}">${isJoined(x[1]) ? "참여 취소" : "시연 참여"}</button>
-</section>`)
-      .join("")}</div>
-<p class="note" style="margin-top:14px">시연용 대기방입니다. 실제 무작위 연결과 채팅은 서버 기능을 연결한 뒤 제공됩니다.</p>`
-  );
-}
 function map() {
   return window.ParkPets.render();
 }
+// 식당 메뉴를 열 때 보여 줄 날짜: 오늘 식단이 있으면 오늘, 없으면 가장 가까운 다음 식단 날짜(없으면 오늘)
+function defaultMenuDate() {
+  const D = window.ParkData;
+  const today = D.todayKey();
+  if (D.menusFor(today).length) return today;
+  return [...new Set(D.menus.map((m) => m.date))].sort().find((d) => d > today) || today;
+}
+// 홈 카드: 오늘(없으면 다음 식단 날짜)의 중식 코너별 대표 메뉴
 function todayMenuPreview() {
   const D = window.ParkData;
-  const today = D ? D.menusFor(D.todayKey()) : [];
-  if (!today.length) return `<strong>등록된 메뉴 없음</strong><p>관리자가 오늘 식단을 등록하면 이곳에 표시됩니다.</p>`;
-  const first = today.find((m) => m.meal === "중식") || today[0];
-  return `<strong>${esc(first.restaurant)} · ${esc(first.meal)}</strong><p>${first.items.slice(0, 4).map(esc).join(" · ")}${first.items.length > 4 ? " 외" : ""}</p>${today.length > 1 ? `<small class="muted">오늘 식단 ${today.length}개</small>` : ""}`;
+  if (!D) return `<strong>등록된 메뉴 없음</strong><p>관리자가 식단을 등록하면 이곳에 표시됩니다.</p>`;
+  const today = D.todayKey();
+  const date = defaultMenuDate();
+  const list = D.menusFor(date);
+  if (!list.length) return `<strong>등록된 메뉴 없음</strong><p>관리자가 식단을 등록하면 이곳에 표시됩니다.</p>`;
+  const day = ["일", "월", "화", "수", "목", "금", "토"][new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const label = date === today ? "오늘" : `오늘 식단은 없어요 · 다음 식단 ${date.slice(5).replace("-", "/")}(${day})`;
+  const meal = list.some((m) => m.meal === "중식") ? "중식" : list[0].meal;
+  const courses = list.filter((m) => m.meal === meal);
+  return `<small class="muted menu-preview-date">${esc(label)}</small>
+<strong>${esc(meal)} · ${esc(courses[0].restaurant)}</strong>
+<ul class="menu-preview">${courses.map((m) => `<li><span class="pill">${esc(m.course || m.meal)}</span><span>${esc(m.items[0])}</span></li>`).join("")}</ul>`;
+}
+function menuCourse(m) {
+  return `<div class="menu-course">
+<div class="menu-course__head"><span class="pill">${esc(m.course || m.meal)}</span>${m.kcal ? `<small class="muted">${esc(m.kcal)}</small>` : ""}</div>
+<p>${m.items.map(esc).join(" · ")}</p>
+${m.plus ? `<p class="menu-plus">Plus ${esc(m.plus)}</p>` : ""}
+</div>`;
 }
 function menu() {
   const D = window.ParkData;
-  const date = state.menuDate || D.todayKey();
+  const date = state.menuDate || defaultMenuDate();
   const list = D.menusFor(date);
   const restaurants = [...new Set(list.map((m) => m.restaurant))];
   const label = date === D.todayKey() ? "오늘" : date === D.shiftDate(D.todayKey(), 1) ? "내일" : date === D.shiftDate(D.todayKey(), -1) ? "어제" : "";
-  const day = ["일", "월", "화", "수", "목", "금", "토"][new Date(`${date}T00:00:00Z`).getUTCDay()];
-  return (
-    head("식당 메뉴", "관리자가 등록한 날짜별 캐스트 식당 메뉴예요.") +
-    `<div class="menu-date-nav"><button type="button" class="outline" data-menu-shift="-1" aria-label="이전 날짜">‹</button><strong>${date.slice(5).replace("-", "월 ")}일 (${day})${label ? ` · ${label}` : ""}</strong><button type="button" class="outline" data-menu-shift="1" aria-label="다음 날짜">›</button></div>
-${list.length ? restaurants.map((name) => `<section class="card padded menu-day-card">
+  const dayName = (key) => ["일", "월", "화", "수", "목", "금", "토"][new Date(`${key}T00:00:00Z`).getUTCDay()];
+  const dates = [...new Set(D.menus.map((m) => m.date))].sort();
+  const info = (name) => (D.restaurants || []).find((r) => r.name === name);
+  const chips = dates.length ? `<div class="menu-date-chips">${dates.map((key) => `<button type="button" class="${key === date ? "primary" : "outline"}" data-menu-date="${esc(key)}">${esc(key.slice(5).replace("-", "/"))} ${dayName(key)}</button>`).join("")}</div>` : "";
+  const cards = restaurants.map((name) => {
+    const r = info(name);
+    const meals = D.MEALS.filter((meal) => list.some((m) => m.restaurant === name && m.meal === meal));
+    return `<section class="card padded menu-day-card">
 <h2 style="font-size:17px">${esc(name)}</h2>
-${list.filter((m) => m.restaurant === name).map((m) => `<div class="menu-meal"><span class="pill">${esc(m.meal)}</span><p>${m.items.map(esc).join(" · ")}</p></div>`).join("")}
-</section>`).join("") : `<section class="card padded">
+${r && r.hours.length ? `<p class="muted menu-hours">${r.hours.map(esc).join("<br>")}</p>` : ""}
+${meals.map((meal) => `<h3 class="menu-meal-title">${esc(meal)}</h3>${list.filter((m) => m.restaurant === name && m.meal === meal).map(menuCourse).join("")}`).join("")}
+${r && r.notes.length ? `<details class="menu-notes"><summary>테이크아웃·원산지·알레르기 안내</summary>${r.notes.map((note) => `<p>${esc(note)}</p>`).join("")}</details>` : ""}
+</section>`;
+  }).join("");
+  return (
+    head("식당 메뉴", "날짜별 캐스트 사원식당 식단이에요.") +
+    `<div class="menu-date-nav"><button type="button" class="outline" data-menu-shift="-1" aria-label="이전 날짜">‹</button><strong>${date.slice(5).replace("-", "월 ")}일 (${dayName(date)})${label ? ` · ${label}` : ""}</strong><button type="button" class="outline" data-menu-shift="1" aria-label="다음 날짜">›</button></div>
+${chips}
+${list.length ? cards : `<section class="card padded">
 <h2 style="font-size:17px">등록된 메뉴가 없어요</h2>
-<p class="muted">관리자가 이 날짜의 식단표를 등록하면 식당별로 표시됩니다. 캐스트 식당 식단은 공개 API가 없어 관리자가 직접 입력해요.</p>
+<p class="muted">${dates.length ? "위의 날짜를 눌러 등록된 식단을 볼 수 있어요. " : ""}새 주간 식단표는 관리자 페이지에서 붙여넣어 등록해요.</p>
 </section>`}`
   );
 }
@@ -286,8 +310,7 @@ async function askAssistant(question) {
   }
 }
 function messages() {
-  return head("채팅", "시연 대화로 화면을 체험해 보세요.") +
-    `<section class="card padded chat-card">
+  return `<section class="card padded chat-card">
       <div class="chat-heading"><span class="chat-avatar">${iosIcon("messages")}</span><div><strong>파크톡 시연 대화</strong><small>이 브라우저에만 표시됩니다</small></div></div>
       <div class="chat-messages" aria-label="시연 대화 내용"><p class="chat-bubble chat-bubble--other">안녕하세요! 여기서 채팅 화면을 체험할 수 있어요.</p>${demoChat.map((message) => `<p class="chat-bubble chat-bubble--me">${esc(message)}</p>`).join("")}</div>
       <form id="demoChatForm" class="chat-compose"><input name="message" maxlength="200" aria-label="시연 메시지" placeholder="메시지를 입력해 보세요" required><button class="primary" type="submit">보내기</button></form>
@@ -310,14 +333,19 @@ function settings() {
 // 페이지id → { render, title, nav?, mount?, unmount? }. 팀원 페이지는 registerPage로 추가한다.
 const pages = {
   home: { render: home, title: "오늘도 함께" },
-  matching: { render: matching, title: "랜덤매칭" },
   map: { render: map, title: "동물 키우기" },
   menu: { render: menu, title: "식당 메뉴" },
   booking: { render: booking, title: "가게 예약" },
   ai: { render: ai, title: "AI 생활 도우미" },
-  messages: { render: messages, title: "채팅" },
+  messages: { render: messages, title: "채팅", mount() { setPageTopbar("채팅", '', '', _homeBtn()); }, unmount: restoreTopbar },
   settings: { render: settings, title: "앱 설정" },
-  ...Object.fromEntries(Object.keys(BOARD_KINDS).map((id) => [id, { render: board, title: "캐스트 게시판" }])),
+  search: {
+    render: searchPage,
+    title: "검색",
+    mount() { document.body.classList.add("search-open"); window.ParkSearch.focus("cast"); },
+    unmount() { document.body.classList.remove("search-open"); },
+  },
+  ...Object.fromEntries(Object.keys(BOARD_KINDS).map((id) => [id, { render: board, title: BOARD_LABELS[id] || "게시판", mount: boardTopbar, unmount: restoreTopbar }])),
 };
 let mountedPage = null;
 function render() {
@@ -355,11 +383,16 @@ document.addEventListener("click", (e) => {
   if (b.dataset.boardSection) { window.ParkBoards.selectKind(b.dataset.boardSection); go("board"); return; }
   if (b.classList.contains("close")) $("#modal").close();
   else if (b.dataset.nav) {
+    if (b.dataset.nav === "menu") state.menuDate = null; // 식당 메뉴는 항상 오늘(없으면 다음 식단 날짜)부터 연다
     if (b.tagName === "A") e.preventDefault();
     go(b.dataset.nav);
   }
+  else if (b.dataset.menuDate) {
+    state.menuDate = b.dataset.menuDate;
+    render();
+  }
   else if (b.dataset.menuShift) {
-    state.menuDate = window.ParkData.shiftDate(state.menuDate || window.ParkData.todayKey(), Number(b.dataset.menuShift));
+    state.menuDate = window.ParkData.shiftDate(state.menuDate || defaultMenuDate(), Number(b.dataset.menuShift));
     render();
   }
   else if (b.dataset.aiPrompt) askAssistant(b.dataset.aiPrompt);
@@ -389,6 +422,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "messagesBtn") go("messages");
   else if (b.id === "noticesBtn") toast("새 알림이 없어요.");
   else if (b.id === "menuBtn") $(".sidebar").classList.toggle("open");
+  else if (b.id === "searchToggleBtn") go("search");
 });
 document.addEventListener("submit", (event) => {
   if (event.target.id === "assistantForm") {
