@@ -109,7 +109,7 @@
       ["board", "게시판", "board"],
       ["people", "일행", "group"],
       ["map", "지도", "map"],
-      ["user", "앱 설정", "profile"],
+      ["settings", "앱 설정", "profile"],
     ];
     return links
       .map(
