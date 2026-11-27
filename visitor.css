@@ -137,6 +137,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: relative;
 }
 .pv-header-brand {
   display: flex;
@@ -150,6 +151,7 @@
 }
 .pv-header-brand-icon { width: 22px; height: 22px; color: #c89010; }
 .pv-header-brand-name { font-size: 17px; font-weight: 900; letter-spacing: -0.04em; color: #1a1a1a; }
+.pv-header-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 800; letter-spacing: -0.04em; color: #1a1a1a; white-space: nowrap; pointer-events: none; }
 .pv-header-right {
   display: flex;
   align-items: center;
@@ -320,6 +322,30 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
+.pv-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pv-action-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  height: 96px;
+  padding: 0 21px;
+  text-align: left;
+  border: 1px solid #e9eaf3;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px #2d30550a;
+  color: #242642;
+  cursor: pointer;
+  width: 100%;
+}
+.pv-action-row:hover { border-color: #c5b5f5; transform: translateY(-2px); }
+.pv-action-row > strong { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.4; }
+.pv-action-row > svg { flex: none; color: #8f79d7; width: 18px; height: 18px; }
 .pv-action-card {
   position: relative;
   min-width: 0;
@@ -524,6 +550,11 @@
 .pv-form-card input::placeholder {
   color: #abb1bd;
 }
+.pv-size-row { display: flex; align-items: center; gap: 10px; }
+.pv-size-row input { flex: 1; }
+.pv-size-badge { flex: none; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; background: #e9f5ee; color: #2d7a4f; }
+.pv-size-badge:empty { display: none; }
+.pv-size-badge.pv-size-paid { background: #fff0f0; color: #c0392b; }
 .pv-field-hint {
   font-size: 10px;
   color: #9da3b1;
@@ -580,13 +611,22 @@
 .pv-group-expiry {
   color: #9ca1b0;
   font-size: 10px;
-  margin: 0 0 24px;
+  margin: 0;
+}
+.pv-divider {
+  border: none;
+  border-top: 1px solid #e9eaf3;
+  margin: 20px 0;
+}
+.pv-members-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b6f83;
+  margin: 0 0 10px;
 }
 .pv-group-detail .pv-button {
   width: 100%;
-}
-.pv-group-detail .pv-field-hint {
-  margin-bottom: 0;
+  margin-top: 16px;
 }
 .pv-setting-card {
   padding: 19px;
@@ -632,6 +672,20 @@
 .pv-end {
   color: #9a7986;
   margin-top: 15px;
+}
+.pv-title-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pv-title-name-row h1 {
+  margin: 0;
+}
+.pv-delete-group {
+  color: #c0392b;
+  font-size: 13px;
+  flex-shrink: 0;
 }
 .pv-consent-card {
   padding: 25px;
@@ -1254,6 +1308,17 @@
   overflow: hidden;
 }
 
+.pv-solo-map-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pv-naver-map-solo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
 .pv-map-fullpage {
   position: relative;
   height: 100%;

@@ -3,6 +3,7 @@
   const STORAGE = "parktalk-visitor-group-v1";
   const DEMO_GROUPS = "parktalk-visitor-demo-groups-v1";
   const INVITE = "parktalk-visitor-invite-v1";
+  const CONSENT_KEY = "parktalk-visitor-consent-v1";
   const HELP_PHONE = "031-320-5050";
   const GUIDE_URL = "https://grp.everland.com/files/everland.pdf";
   const zones = { global: "정문 · 글로벌페어", zootopia: "주토피아", american: "아메리칸 어드벤처", magic: "매직랜드" };
@@ -64,6 +65,7 @@
   let submitListener;
   let userName = "방문객";
   let view = "home";
+  let prevView = "home";
   let group = null;
   let gps = null; // Memory only. Never written to localStorage or shown as coordinates.
   let naverMap = null;
@@ -75,10 +77,12 @@
   let memberMarkers = [];
   let memberMoveTimer = null;
   let mapSheetOpen = false;
+  let mapMode = "group"; // "group" = 일행 위치보기(풀스크린), "solo" = 지도 탭(내 위치만)
   let memberLocations = {}; // name → {lat, lng, ts}
   let memberMarkerMap = {}; // name → naver.maps.Marker (실제 위치 마커)
   let fbDb = null;
   let fbGroupRef = null;
+  let fbInfoRef = null;
   let naverMapEl = null; // DOM element that naverMap is attached to
 
   // ===== 에버랜드 집합장소 후보 =====
@@ -93,7 +97,7 @@
   let visitorPosts = [];
   let midpointSuggestion = false;
   let notice = "";
-  let boardKind = "praise";
+  let boardKind = "lost";
   let searchTerm = "";
   let destinationId = "capybara";
   let startZone = "global";
@@ -113,34 +117,54 @@
       ["home", "홈", "home"],
       ["board", "게시판", "board"],
       ["people", "일행", "group"],
-      ["map", "지도", "map"],
+      ["map", "지도", "map", "solo"],
       ["settings", "앱 설정", "profile"],
     ];
     return links
       .map(
-        ([glyph, label, target]) =>
-          `<button type="button" class="pv-nav-item ${view === target || (target === "explore" && view === "route") ? "is-active" : ""}" data-pv-view="${target}" ${view === target || (target === "explore" && view === "route") ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span>
+        ([glyph, label, target, mode]) =>
+          `<button type="button" class="pv-nav-item ${view === target || (target === "explore" && view === "route") ? "is-active" : ""}" data-pv-view="${target}"${mode ? ` data-pv-map-mode="${mode}"` : ""} ${view === target || (target === "explore" && view === "route") ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span>
 </button>`,
       )
       .join("");
   }
   function header() {
-    return `<header class="pv-header">
-<button type="button" class="pv-header-brand" data-pv-view="home" aria-label="파크톡 홈으로 이동">
-<svg class="pv-header-brand-icon ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>
-<span class="pv-header-brand-name">파크톡</span>
+    const SECTION_TITLES = { board: "게시판", group: "일행", create: "일행", join: "일행", consent: "일행", map: mapMode === 'solo' ? null : "지도", explore: "검색", route: "검색", profile: "앱 설정" };
+    const BACK_TARGETS = { create: "group", join: "group", consent: "group", map: "group" };
+    const sectionTitle = SECTION_TITLES[view];
+    const searchIcon = `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>`;
+    const rightIcons = view === "board"
+      ? `<div class="pv-header-right">
+<button type="button" class="icon-btn" data-pv-view="explore" title="검색" aria-label="검색">${searchIcon}</button>
+<button type="button" class="icon-btn" data-pb-write title="글쓰기" aria-label="글쓰기">
+<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
 </button>
-<div class="pv-header-right">
-<button type="button" class="icon-btn" data-pv-view="explore" title="검색" aria-label="검색">
-<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-</button>
+</div>`
+      : `<div class="pv-header-right">
+<button type="button" class="icon-btn" data-pv-view="explore" title="검색" aria-label="검색">${searchIcon}</button>
 <button type="button" class="icon-btn" data-pv-action="notices" title="알림" aria-label="알림 보기">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>
 </button>
 <button type="button" class="icon-btn pv-menu-btn" data-pv-action="sidebar-toggle" aria-label="메뉴 열기">
-<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
 </button>
-</div>
+</div>`;
+    if (!sectionTitle) {
+      return `<header class="pv-header">
+<button type="button" class="pv-header-brand" data-pv-view="home" aria-label="파크톡 홈으로 이동">
+<svg class="pv-header-brand-icon ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+<span class="pv-header-brand-name">파크톡</span>
+</button>
+${rightIcons}
+</header>`;
+    }
+    const backTarget = BACK_TARGETS[view] || "home";
+    return `<header class="pv-header pv-header--section">
+<button type="button" class="icon-btn pv-header-back" data-pv-view="${backTarget}" aria-label="뒤로가기">
+<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+</button>
+<span class="pv-header-title">${sectionTitle}</span>
+${rightIcons}
 </header>`;
   }
   function title(eyebrow, heading, description) {
@@ -158,8 +182,7 @@
 <h2>소통 · 신고 양식</h2>
 <span>BOARD</span>
 </div>
-      <div class="pv-board-grid">
-        <button type="button" data-pv-board="praise">${icon("heart")}<strong>칭찬하기</strong></button>
+      <div class="pv-board-grid" style="grid-template-columns:repeat(2,1fr)">
         <button type="button" data-pv-board="lost">${icon("found")}<strong>분실물·습득물</strong></button>
         <button type="button" data-pv-board="missing">${icon("child")}<strong>미아 찾기</strong></button>
       </div>
@@ -167,7 +190,7 @@
 <h2>일행과 연결하기</h2>
 <span>STEP 01</span>
 </div>
-      <button type="button" class="pv-discover-card" data-pv-view="explore">${icon("search")}<span><strong>통합 검색</strong><small>음식·놀이기구·동물·이용 안내를 한 번에 찾기</small></span>${icon("arrow")}</button>
+      <button type="button" class="pv-discover-card" data-pv-view="explore">${icon("search")}<span><strong>카피바라 · 간식 어디 있지?</strong><small>동물과 먹거리를 검색하고 구역 안내 보기</small></span>${icon("arrow")}</button>
       ${
         group
           ? `<div class="pv-current-group">
@@ -179,12 +202,10 @@
           : `<div class="pv-action-grid">
 <button type="button" class="pv-action-card" data-pv-view="create">
 <span class="pv-action-icon pv-purple">${icon("people")}</span>
-<strong>새 그룹 만들기</strong>
-<small>일행을 초대하고 시작하기</small>${icon("arrow")}</button>
+<strong style="word-break:keep-all">새 그룹 만들기</strong>${icon("arrow")}</button>
 <button type="button" class="pv-action-card" data-pv-view="join">
 <span class="pv-action-icon pv-mint">${icon("link")}</span>
-<strong>초대 코드로 참여</strong>
-<small>일행이 보낸 코드 입력하기</small>${icon("arrow")}</button>
+<strong style="word-break:keep-all;white-space:nowrap">그룹 참여</strong>${icon("arrow")}</button>
 </div>`
       }
       <div class="pv-info-strip">${icon("shield")}<p>
@@ -195,49 +216,75 @@
   }
   function create() {
     return `<div class="pv-content pv-form-page">
-<button type="button" class="pv-back" data-pv-view="group">${icon("back")} 일행으로 돌아가기</button>
-      ${title("그룹 만들기 · 01", "오늘 함께할<br>일행의 이름을 지어주세요", "초대 코드로 같은 그룹에 참여할 수 있어요.")}
+      ${title("그룹 만들기", "그룹 설정하기", "초대 코드로 같은 그룹에 참여할 수 있어요.")}
       <form id="pv-create-form" class="pv-card pv-form-card">
 <label for="pv-group-name">그룹 이름</label>
 <input id="pv-group-name" name="groupName" type="text" maxlength="24" minlength="2" autocomplete="off" placeholder="예: 우리 가족, 대학 동기" required>
 <p class="pv-field-hint">2~24자로 입력해 주세요.</p>
-<p class="pv-field-hint">그룹은 오늘 밤 12시에 자동 종료됩니다.</p>
-<button class="pv-button" type="submit">시연 그룹 만들기 ${icon("arrow")}</button>
-</form>
-      <div class="pv-privacy-callout">${icon("shield")}<p>그룹은 오늘 밤 12시에 이 브라우저에서 자동 종료돼요. 실제 사용자 초대와 위치 교환은 서버 연동 후 제공됩니다.</p>
+<label for="pv-group-size">인원수</label>
+<div class="pv-size-row">
+<input id="pv-group-size" name="memberCount" type="number" min="1" max="999" value="2" required>
+<span class="pv-size-badge" id="pv-size-badge"></span>
 </div>
-    </div>`;
+<p class="pv-field-hint">10명까지 무료로 이용할 수 있어요.</p>
+<p class="pv-field-hint" id="pv-size-hint"></p>
+<button class="pv-button" type="submit">그룹 만들기 ${icon("arrow")}</button>
+</form>
+    </div>
+    <script>
+    (function(){
+      var input = document.getElementById('pv-group-size');
+      var badge = document.getElementById('pv-size-badge');
+      var hint = document.getElementById('pv-size-hint');
+      if(!input) return;
+      function update(){
+        var n = parseInt(input.value) || 1;
+        if(n > 10){
+          badge.textContent = '유료';
+          badge.className = 'pv-size-badge pv-size-paid';
+          hint.textContent = '11명 이상은 유료 기능입니다. 그룹 만들기 시 구매 화면으로 이동합니다.';
+        } else {
+          badge.textContent = '';
+          badge.className = 'pv-size-badge';
+          hint.textContent = '';
+        }
+      }
+      input.addEventListener('input', update);
+      update();
+    })();
+    </script>`;
   }
   function join() {
     const code = sessionStorage.getItem(INVITE) || "";
     return `<div class="pv-content pv-form-page">
-<button type="button" class="pv-back" data-pv-view="group">${icon("back")} 일행으로 돌아가기</button>
       ${title("그룹 참여 · 01", "일행의 초대 코드를<br>입력해 주세요", "초대 링크로 왔다면 코드가 채워져 있어요.")}
       <form id="pv-join-form" class="pv-card pv-form-card">
 <label for="pv-invite-code">초대 코드</label>
 <input id="pv-invite-code" name="inviteCode" type="text" maxlength="6" minlength="6" autocomplete="off" inputmode="text" placeholder="6자리 코드" value="${escapeHtml(code)}" required>
 <p class="pv-field-hint">영문 대문자와 숫자 6자리</p>
-<button class="pv-button" type="submit">시연 그룹에 참여 ${icon("arrow")}</button>
+<button class="pv-button" type="submit">그룹 참여 ${icon("arrow")}</button>
 </form>
-      <div class="pv-privacy-callout">${icon("shield")}<p>이 브라우저에서 만든 시연 그룹의 코드만 확인할 수 있어요. 다른 기기의 일행과 연결하려면 서버가 필요합니다.</p>
-</div>
     </div>`;
   }
   function groupPage() {
     if (!group)
-      return `<div class="pv-content">${title("일행 찾기", "일행과 연결해 보세요", "그룹을 만들거나 받은 코드로 참여할 수 있어요.")}<div class="pv-action-grid pv-group-actions">
-<button type="button" class="pv-action-card" data-pv-view="create">
+      return `<div class="pv-content">${title("일행 찾기", "일행과 위치공유", "그룹을 만들거나 받은 코드로 참여할 수 있어요.")}<div class="pv-action-stack">
+<button type="button" class="pv-action-row" data-pv-view="create">
 <span class="pv-action-icon pv-purple">${icon("people")}</span>
-<strong>새 그룹 만들기</strong>
-<small>시연 그룹 시작하기</small>${icon("arrow")}</button>
-<button type="button" class="pv-action-card" data-pv-view="join">
+<strong>새 그룹 만들기</strong>${icon("arrow")}</button>
+<button type="button" class="pv-action-row" data-pv-view="join">
 <span class="pv-action-icon pv-mint">${icon("link")}</span>
-<strong>초대 코드로 참여</strong>
-<small>6자리 코드 입력하기</small>${icon("arrow")}</button>
+<strong>초대코드로 그룹 참여</strong>${icon("arrow")}</button>
 </div>
-<div class="pv-empty-note">초대 링크나 코드는 실제 여러 사용자와 연결되지 않는 시연 기능입니다.</div>
 </div>`;
-    return `<div class="pv-content">${title("나의 일행", escapeHtml(group.name), "파크 안에서 일행을 찾는 시연 그룹이에요.")}
+    return `<div class="pv-content">
+      <div class="pv-title pv-title-row">
+<span class="pv-eyebrow">나의 일행</span>
+<div class="pv-title-name-row">
+<h1>${escapeHtml(group.name)}</h1>
+<button type="button" class="pv-text-button pv-delete-group" data-pv-action="end">그룹 삭제</button>
+</div>
+</div>
       <div class="pv-card pv-group-detail">
 <span class="pv-badge">${group.source === "created" ? "내가 만든 그룹" : "코드로 참여한 그룹"}</span>
 <div class="pv-code-line">
@@ -248,10 +295,11 @@
 <button type="button" class="pv-icon-button" data-pv-copy="code" aria-label="초대 코드 복사">${icon("link")}</button>
 </div>
 <p class="pv-group-expiry">오늘 밤 12시에 이 브라우저에서 자동 종료됩니다.</p>
-<button type="button" class="pv-button" data-pv-copy="link">시연 초대 링크 복사 ${icon("arrow")}</button>
-<p class="pv-field-hint">복사한 링크는 같은 기기에서 화면 흐름을 확인하는 용도예요.</p>
+<hr class="pv-divider">
+<h3 class="pv-members-heading">일행</h3>
+<p>${(group.members || [userName]).map((member, index) => `<span class="pv-member-chip pv-member-${index % 4}">${escapeHtml(member.slice(0, 1))} ${escapeHtml(member)}</span>`).join(" ")}</p>
+<button type="button" class="pv-button" data-pv-view="map" data-pv-map-mode="group">일행 위치 보기 ${icon("arrow")}</button>
 </div>
-      <div class="pv-card pv-board-form"><h2>시연 일행</h2><p>${(group.members || [userName]).map((member, index) => `<span class="pv-member-chip pv-member-${index % 4}">${escapeHtml(member.slice(0, 1))} ${escapeHtml(member)}</span>`).join(" ")}</p><form id="pv-member-form"><label>시연 인원 추가<input name="member" maxlength="20" placeholder="일행 닉네임"></label><button class="pv-secondary-button" type="submit">추가</button></form><p>실제 다른 기기의 일행은 서버 연결 후 표시됩니다.</p><button type="button" class="pv-button" data-pv-view="map">일행 지도 보기 ${icon("arrow")}</button></div>
       <div class="pv-section-heading">
 <h2>위치 표시 설정</h2>
 </div>
@@ -263,19 +311,16 @@
 <button type="button" class="pv-switch ${group.consent ? "on" : ""}" data-pv-action="consent" role="switch" aria-checked="${group.consent}" aria-label="내 위치 표시 동의">
 </button>
 </div>
-      <button type="button" class="pv-text-button pv-end" data-pv-action="end">그룹 종료하기</button>
     </div>`;
   }
   function consentPage() {
     return `<div class="pv-content pv-form-page">
-<button type="button" class="pv-back" data-pv-view="group">${icon("back")} 그룹으로 돌아가기</button>
-      ${title("위치 공유 · 02", "내 위치는<br>내가 결정해요", "같은 그룹의 일행에게 위치를 보이게 할지 선택하세요.")}
+      ${title("위치 공유", "위치공유 동의하기", "같은 그룹의 일행에게 위치를 보이게 할지 선택하세요.")}
       <div class="pv-card pv-consent-card">
 <div class="pv-consent-icon">${icon("shield")}</div>
 <h2>공유 전 확인해 주세요</h2>
 <ul>
 <li>위치 확인은 직접 버튼을 누를 때만 요청합니다.</li>
-<li>현재 시연판은 위치를 다른 사람에게 전송하지 않습니다.</li>
 <li>언제든 동의를 취소할 수 있습니다.</li>
 </ul>
 <label class="pv-check">
@@ -288,9 +333,23 @@
   function boardPage() {
     return `<div class="pv-content">${window.ParkBoards.page('visitor', boardKind)}</div>`;
   }
-  // 상단 검색 = 통합 검색. 캐스트 모드와 같은 화면(park-search.js)을 쓴다.
   function explorePage() {
-    return window.ParkSearch.page("visitor", { back: 'data-pv-view="home"' });
+    const query = searchTerm.trim().toLowerCase();
+    const wantsAnimal = /카피바라|capybara|뿌빠/.test(query);
+    const wantsSnack = /핫도그|츄러스|간식/.test(query);
+    const matches = !query ? places : wantsAnimal || wantsSnack
+      ? places.filter((place) => (wantsAnimal && place.kind === "동물") || (wantsSnack && place.kind === "간식"))
+      : places.filter((place) => `${place.name} ${zones[place.zone]} ${place.terms}`.toLowerCase().includes(query));
+    return `<div class="pv-content pv-explore">
+      <button type="button" class="pv-back" data-pv-view="home" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:14px">${icon("back")} 홈으로</button>
+      ${title("파크 탐색", "어디로 가고 싶나요?", "동물과 간식 매장을 검색해 목적지 구역을 확인해 보세요.")}
+      <form id="pv-search-form" class="pv-search-form"><label for="pv-place-query">장소 또는 먹거리 검색</label><div><input id="pv-place-query" name="query" value="${escapeHtml(searchTerm)}" placeholder="카피바라, 핫도그, 츄러스" autocomplete="off"><button type="submit">검색</button></div></form>
+      <div class="pv-query-chips"><button type="button" data-pv-query="카피바라">${icon("paw")} 카피바라</button><button type="button" data-pv-query="핫도그">${icon("hotdog")} 핫도그</button><button type="button" data-pv-query="츄러스">${icon("churros")} 츄러스</button></div>
+      <div class="pv-section-heading"><h2>${searchTerm ? "검색 결과" : "추천 장소"}</h2><span>${matches.length}곳</span></div>
+      ${matches.length ? `<div class="pv-place-list">${matches.map((place) => `<button type="button" class="pv-place-card" data-pv-destination="${place.id}"><span class="pv-place-emoji">${icon(place.kind === "동물" ? "paw" : "food")}</span><span><small>${place.kind} · ${zones[place.zone]} · 공식 지도 ${place.number}번</small><strong>${place.name}</strong><em>${place.detail}</em></span>${icon("arrow")}</button>`).join("")}</div>` : '<div class="pv-empty-note">검색 결과가 없어요. 카피바라, 핫도그 또는 츄러스로 다시 검색해 보세요.</div>'}
+      <p class="pv-guide-note">2025년 11월 에버랜드 공식 가이드 기준입니다. 동물 전시와 메뉴·매장 운영은 현장에서 달라질 수 있어요.</p>
+      <a class="pv-guide-link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">에버랜드 공식 가이드 지도 보기 ↗</a>
+    </div>`;
   }
   function routePage() {
     const place = places.find((item) => item.id === destinationId) || places[0];
@@ -305,6 +364,11 @@
     </div>`;
   }
   function mapPage() {
+    if (mapMode === "solo") {
+      return `<div class="pv-solo-map-page">
+<div id="pv-naver-map" class="pv-naver-map-solo" aria-label="내 위치 지도"></div>
+</div>`;
+    }
     if (!group)
       return `<div class="pv-content">${title("일행 지도", "먼저 그룹에 참여해 주세요", "그룹을 만든 뒤 지도를 이용할 수 있어요.")}<button type="button" class="pv-button" data-pv-view="group">일행으로 이동 ${icon("arrow")}</button>
 </div>`;
@@ -327,14 +391,21 @@
       }
       return `
 <div class="pv-sheet-members">
-${members.map((member, i) => `<div class="pv-member-row"><span class="pv-member-avatar pv-member-${i % 4}">${escapeHtml(member.slice(0, 1))}</span><div><strong>${escapeHtml(member)}${i === 0 ? " (나)" : ""}</strong><small>${i === 0 ? gps ? "위치 확인됨" : group.consent ? "동의됨 · 확인 전" : "꺼짐" : "시연"}</small></div></div>`).join("")}
+${members.map((member, i) => {
+  const isMe = member === userName;
+  const hasLoc = memberLocations[member]?.lat;
+  const status = isMe
+    ? (gps ? "위치 확인됨" : group.consent ? "동의됨 · 확인 전" : "꺼짐")
+    : (hasLoc ? "위치 확인됨" : "위치 없음");
+  return `<div class="pv-member-row"><span class="pv-member-avatar pv-member-${i % 4}">${escapeHtml(member.slice(0, 1))}</span><div><strong>${escapeHtml(member)}${isMe ? " (나)" : ""}</strong><small>${status}</small></div></div>`;
+}).join("")}
 </div>
 <div class="pv-sheet-actions">
 ${closestPoint ? `<div class="pv-midpoint-row"><strong>📍 ${escapeHtml(closestPoint.name)}</strong><span>가장 가까운 집합장소</span></div>` : ""}
-${closestPoint && gps?.lat ? `<button type="button" class="pv-button pv-wide" data-pv-action="route-start">${icon("pin")} 경로 안내 시작</button>` : `<button type="button" class="pv-secondary-button pv-wide" data-pv-action="midpoint">집합장소 추천 보기</button>`}
+${closestPoint && gps?.lat ? `<button type="button" class="pv-button pv-wide" data-pv-action="route-start">${icon("pin")} 경로 안내 시작</button>` : `<button type="button" class="pv-secondary-button pv-wide" data-pv-action="midpoint">AI 집합장소 추천</button>`}
 ${group.consent
   ? `<div class="pv-sheet-small-actions"><button type="button" class="pv-mini-button" data-pv-action="locate">${icon("pin")} 내 위치 확인하기</button><button type="button" class="pv-mini-button pv-mini-muted" data-pv-action="revoke">동의 취소</button></div>`
-  : `<button type="button" class="pv-button pv-wide" data-pv-view="consent">위치 표시 동의하기 ${icon("arrow")}</button>`}
+  : ""}
 </div>`;
     })();
 
@@ -350,7 +421,7 @@ ${group.consent
 </div>`;
   }
   function profilePage() {
-    return `<div class="pv-content">${title("앱 설정", `${escapeHtml(userName)}님`, "일반 사용자 모드로 이용 중입니다.")}
+    return `<div class="pv-content"><button type="button" class="pv-back" data-pv-view="home" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:14px">${icon("back")} 홈으로</button>${title("앱 설정", `${escapeHtml(userName)}님`, "일반 사용자 모드로 이용 중입니다.")}
       <button type="button" class="pv-card pv-profile-card profile-edit-row" data-profile-edit aria-label="내 프로필 수정">
 <span class="pv-profile-avatar">${window.ParkProfiles.avatar(window.ParkAuth.id(),userName)}</span>
 <div>
@@ -415,22 +486,20 @@ ${group.consent
     });
     naverMapEl = el;
     if (gps?.lat) placeUserMarker(gps.lat, gps.lng);
-    if (closestPoint) placeClosestMarker(closestPoint.lat, closestPoint.lng);
-    initSimMemberMarkers();
-    geocodeMeetingPoints();
-    connectFirebase();
-    if (!gps?.lat && navigator.geolocation) {
+    if (closestPoint && mapMode !== 'solo') placeClosestMarker(closestPoint.lat, closestPoint.lng);
+    if (mapMode !== 'solo') { initSimMemberMarkers(); geocodeMeetingPoints(); connectFirebase(); }
+    if ((group?.consent || mapMode === 'solo') && !gps && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+        (position) => {
+          gps = { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
           placeUserMarker(gps.lat, gps.lng);
+          sendLocationFb(gps.lat, gps.lng);
           closestPoint = findClosest(gps.lat, gps.lng);
           if (closestPoint) placeClosestMarker(closestPoint.lat, closestPoint.lng);
-          if (group?.consent) sendLocationFb(gps.lat, gps.lng);
           render();
         },
         () => {},
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
       );
     }
   }
@@ -554,10 +623,28 @@ ${group.consent
     } catch { return false; }
   }
 
+  function listenGroupInfo() {
+    if (!group?.code || !initFb()) return;
+    if (fbInfoRef) return;
+    fbInfoRef = fbDb.ref(`groups/${group.code}/info`);
+    fbInfoRef.on('value', (snap) => {
+      const info = snap.val();
+      if (!info?.members) return;
+      const changed = JSON.stringify(info.members) !== JSON.stringify(group.members || []);
+      if (changed) {
+        group.members = info.members;
+        saveGroup(group);
+        render();
+      }
+    });
+  }
+
   function connectFirebase() {
     if (!group?.code || !group?.consent) return;
     if (!initFb()) return;
     disconnectFirebase();
+
+    listenGroupInfo();
 
     fbGroupRef = fbDb.ref(`groups/${group.code}/members`);
     fbGroupRef.on('value', (snap) => {
@@ -572,6 +659,7 @@ ${group.consent
 
   function disconnectFirebase() {
     if (fbGroupRef) { fbGroupRef.off(); fbGroupRef = null; }
+    if (fbInfoRef) { fbInfoRef.off(); fbInfoRef = null; }
     memberLocations = {};
   }
 
@@ -692,7 +780,7 @@ ${group.consent
       board: "방문객 게시판",
       create: "그룹 만들기",
       join: "그룹 참여",
-      explore: "통합 검색",
+      explore: "파크 탐색",
       route: "목적지 안내",
       consent: "위치 표시 설정",
       map: "일행 지도",
@@ -732,18 +820,30 @@ ${group.consent
 <nav class="pv-bottom-nav" aria-label="일반 사용자 메뉴">${navigation()}</nav>
 </div>
 </div>${notice ? `<div class="pv-toast" role="status">${escapeHtml(notice)}</div>` : ""}`;
-    if (view === 'map' && group) requestAnimationFrame(initNaverMap);
-    if (view === 'explore') window.ParkSearch.focus('visitor');
+    if (view === 'map' && (group || mapMode === 'solo')) requestAnimationFrame(initNaverMap);
   }
   // 새로고침해도 다시 열 수 있는 화면(다른 화면은 직전 선택 상태가 필요해서 홈으로 돌아간다)
   const RESTORABLE = ["home", "board", "group", "map", "profile", "explore", "create", "join"];
   function setView(next) {
     window.ParkBoards.leaveDetail();
+    const enteringMap = next === 'map' && view !== 'map';
     if (next !== 'map') mapSheetOpen = false;
+    if (enteringMap) mapSheetOpen = false;
+    if (next !== view) prevView = view;
     view = next;
+    if (next === 'group' && group?.code) listenGroupInfo();
     render();
     window.scrollTo?.(0, 0);
     history.replaceState(null, "", `#visitor/${RESTORABLE.includes(view) ? view : "home"}`);
+    if (enteringMap && group) {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          mapSheetOpen = true;
+          const sheet = document.getElementById('pv-map-bs');
+          if (sheet) sheet.classList.add('pv-sheet-open');
+        }, 120);
+      });
+    }
   }
   async function copy(value) {
     try {
@@ -768,7 +868,10 @@ ${group.consent
   function click(event) {
     const button = event.target.closest("button");
     if (!button || !root()?.contains(button)) return;
-    if (button.dataset.pvView) return setView(button.dataset.pvView);
+    if (button.dataset.pvView) {
+      if (button.dataset.pvMapMode) mapMode = button.dataset.pvMapMode;
+      return setView(button.dataset.pvView);
+    }
     if (button.dataset.pvBoard) {
       boardKind = button.dataset.pvBoard;
       return setView("board");
@@ -807,6 +910,7 @@ ${group.consent
           return toast("안내를 확인하고 선택해 주세요.");
         if (!group) return;
         group.consent = true;
+        localStorage.setItem(CONSENT_KEY, "1");
         saveGroup(group);
         setView("map");
         connectFirebase();
@@ -836,12 +940,13 @@ ${group.consent
         break;
       case "sheet-toggle":
         mapSheetOpen = !mapSheetOpen;
-        render();
+        document.getElementById('pv-map-bs')?.classList.toggle('pv-sheet-open', mapSheetOpen);
         break;
       case "revoke":
         if (!group) return;
         removeLocationFb();
         group.consent = false;
+        localStorage.removeItem(CONSENT_KEY);
         gps = null;
         closestPoint = null;
         clearMapState();
@@ -849,6 +954,7 @@ ${group.consent
         toast("위치 표시 동의를 취소했어요.");
         break;
       case "end":
+        if (!window.confirm(`"${group?.name}" 그룹을 삭제할까요?\n삭제하면 복구할 수 없습니다.`)) return;
         removeLocationFb();
         if (group?.source === "created") {
           const groups = demoGroups();
@@ -865,12 +971,45 @@ ${group.consent
         toast("그룹을 종료했어요.");
         break;
       case "midpoint":
-        if (gps?.lat) {
-          closestPoint = findClosest(gps.lat, gps.lng);
-          if (closestPoint) placeClosestMarker(closestPoint.lat, closestPoint.lng);
-        }
-        midpointSuggestion = true;
-        render();
+        (async () => {
+          toast("AI가 집합장소를 추천 중이에요...");
+          const BASE_SIM = [
+            { lat: 37.2955, lng: 127.2010 }, { lat: 37.2948, lng: 127.2040 },
+            { lat: 37.2920, lng: 127.2035 }, { lat: 37.2965, lng: 127.2025 },
+            { lat: 37.2938, lng: 127.1998 }, { lat: 37.2972, lng: 127.2050 },
+            { lat: 37.2928, lng: 127.2008 },
+          ];
+          const members = (group?.members || [userName]).map((name, i) => {
+            if (i === 0 && gps?.lat) return { name, lat: gps.lat, lng: gps.lng };
+            const loc = memberLocations[name];
+            if (loc?.lat) return { name, lat: loc.lat, lng: loc.lng };
+            const sim = BASE_SIM[(i - 1) % BASE_SIM.length];
+            return { name, lat: sim.lat, lng: sim.lng };
+          });
+          try {
+            const res = await fetch('/api/meeting-point', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ members }),
+            });
+            const data = await res.json();
+            if (data.point) {
+              closestPoint = data.point;
+              placeClosestMarker(closestPoint.lat, closestPoint.lng);
+              midpointSuggestion = true;
+              toast(`📍 ${closestPoint.name} — ${data.reason}`);
+              render();
+            } else {
+              toast(data.error || 'AI 추천에 실패했어요.');
+            }
+          } catch {
+            closestPoint = findClosest(gps?.lat || 37.2941, gps?.lng || 127.2027);
+            if (closestPoint) placeClosestMarker(closestPoint.lat, closestPoint.lng);
+            midpointSuggestion = true;
+            toast('네트워크 오류 — 가장 가까운 집합장소를 추천했어요.');
+            render();
+          }
+        })();
         break;
       case "route-start":
         if (!closestPoint || !gps?.lat) return;
@@ -921,16 +1060,20 @@ ${group.consent
       setView("route");
     } else if (event.target.id === "pv-create-form") {
       event.preventDefault();
-      const name = String(
-        new FormData(event.target).get("groupName") || "",
-      ).trim();
+      const fd = new FormData(event.target);
+      const name = String(fd.get("groupName") || "").trim();
+      const memberCount = parseInt(fd.get("memberCount") || "2");
       if (name.length < 2 || name.length > 24)
         return toast("그룹 이름을 2~24자로 입력해 주세요.");
+      if (memberCount > 10) {
+        const ok = window.confirm(`11명 이상 그룹은 유료 기능입니다.\n\n현재 버전에서는 구매 기능이 준비 중이에요.\n무료 범위(10명)로 그룹을 만드시겠어요?`);
+        if (!ok) return;
+      }
       group = {
         name,
         code: makeCode(),
         source: "created",
-        consent: false,
+        consent: !!localStorage.getItem(CONSENT_KEY),
         members: [userName],
         expiresAt: midnightTonight(),
       };
@@ -949,7 +1092,7 @@ ${group.consent
         return toast("영문과 숫자 6자리 코드를 입력해 주세요.");
       const local = demoGroups()[code];
       if (local) {
-        group = { name: local.name, code, source: "joined", consent: false, members: [...new Set([...(local.members || []), userName])], expiresAt: local.expiresAt };
+        group = { name: local.name, code, source: "joined", consent: !!localStorage.getItem(CONSENT_KEY), members: [...new Set([...(local.members || []), userName])], expiresAt: local.expiresAt };
         saveDemoGroups({ ...demoGroups(), [code]: { ...local, members: group.members } });
         gps = null; saveGroup(group); sessionStorage.removeItem(INVITE);
         setView("group");
@@ -959,7 +1102,7 @@ ${group.consent
         fbDb.ref(`groups/${code}/info`).get().then(snap => {
           const fb = snap.val();
           if (!fb) return toast("그룹을 찾을 수 없어요. 코드를 확인해 주세요.");
-          group = { name: fb.name, code, source: "joined", consent: false, members: [...new Set([...(fb.members || []), userName])], expiresAt: fb.expiresAt };
+          group = { name: fb.name, code, source: "joined", consent: !!localStorage.getItem(CONSENT_KEY), members: [...new Set([...(fb.members || []), userName])], expiresAt: fb.expiresAt };
           gps = null; saveGroup(group); sessionStorage.removeItem(INVITE);
           setView("group");
           toast("그룹에 참여했어요!");
