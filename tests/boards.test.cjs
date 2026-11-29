@@ -13,6 +13,8 @@ function setup(entries, legacy) {
   let accountRole = 'cast';
   let userId = 'guest-demo';
   let lastModal = '';
+  let composerTarget = null;
+  const composerHeader = { innerHTML: '' };
   const window = {
     ParkAuth: {
       role: () => role,
@@ -24,13 +26,20 @@ function setup(entries, legacy) {
       lastModal = html;
     },
     parkToast: () => {},
+    ParkIcons: () => '<svg></svg>',
+    ParkTopbar: { set() {} },
+    scrollTo() {},
+    scrollY: 0,
     addEventListener() {},
   };
   const context = {
     window,
     localStorage: { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) },
-    document: { addEventListener() {}, querySelector: () => null },
+    document: { addEventListener() {}, querySelector: selector => composerTarget && (selector === '#view' || selector === '.pv-main-content') ? composerTarget : composerTarget && (selector === '.topbar' || selector === '.pv-header') ? composerHeader : null },
     crypto: { randomUUID },
+    history: { pushState() {}, replaceState() {} },
+    location: { href: 'http://localhost/#board' },
+    scrollTo() {},
     setInterval() {},
     Date,
     console,
@@ -39,6 +48,8 @@ function setup(entries, legacy) {
   return {
     api: window.ParkBoards,
     getModal: () => lastModal,
+    getComposer: () => composerTarget?.innerHTML || '',
+    enableComposer: () => { composerTarget = { innerHTML: '<section>게시판</section>' }; },
     setRole: (r, acc = r, id = 'guest-demo') => {
       role = r;
       accountRole = acc;
@@ -75,14 +86,14 @@ test('popular uses likes in last five hours, not lifetime totals; ties use newes
 test('visitor cannot list cast posts, even when querying popular or a cast category', () => {
   const { api, setRole } = setup([
     post('cast', 'free', now, [now - 100]),
-    post('shared', 'praise', now, [now - 100]),
+    post('shared', 'lost', now, [now - 100]),
   ]);
   setRole('visitor');
   assert.equal(api.list('free').length, 0);
   assert.equal(api.list('popular').map((p) => p.id).join(','), 'shared');
-  assert.equal(api.list('praise').length, 1);
+  assert.equal(api.list('lost').length, 1);
   setRole('cast');
-  assert.equal(api.list('praise')[0].id, 'shared');
+  assert.equal(api.list('lost')[0].id, 'shared');
 });
 
 test('legacy counts remain visible but have no fabricated recent timestamps', () => {
@@ -97,27 +108,30 @@ test('visitor page exposes only shared boards and no inline composer', () => {
   const { api, setRole } = setup([]);
   setRole('visitor');
   const html = api.page('visitor', 'free');
-  assert.match(html, /data-pb-kind="praise"/);
-  assert.match(html, /data-pb-write/);
-  assert.doesNotMatch(html, /data-pb-kind="free"|data-pb-kind="department"|<form/);
+  assert.match(html, /data-pb-kind="lost"/);
+  assert.match(html, /data-pb-kind="missing"/);
+  assert.ok(html.indexOf('data-pb-kind="lost"') < html.indexOf('data-pb-kind="missing"'));
+  assert.doesNotMatch(html, /data-pb-kind="free"|data-pb-kind="department"|<form id="pb-compose"/);
 });
 
-test('compose modal separates writable boards and lost/found forms by active mode', () => {
-  const { api, setRole, getModal } = setup([]);
+test('compose page separates writable boards and lost/found forms by active mode', () => {
+  const { api, setRole, getComposer, enableComposer, getModal } = setup([]);
+  enableComposer();
   setRole('cast');
   api.write('praise');
-  assert.doesNotMatch(getModal(), /<option value="praise"/);
-  assert.doesNotMatch(getModal(), /<option value="missing"/);
-  assert.match(getModal(), /<option value="free" selected>/);
+  assert.doesNotMatch(getComposer(), /<option value="praise"/);
+  assert.doesNotMatch(getComposer(), /<option value="missing"/);
+  assert.match(getComposer(), /<option value="free" selected>/);
+  assert.equal(getModal(), '');
 
   api.write('lost');
-  assert.match(getModal(), /value="습득물"/);
-  assert.match(getModal(), /현재 보관 장소/);
+  assert.match(getComposer(), /value="습득물"/);
+  assert.match(getComposer(), /현재 보관 장소/);
 
   setRole('visitor');
   api.write('lost');
-  assert.match(getModal(), /value="분실물"/);
-  assert.doesNotMatch(getModal(), /현재 보관 장소/);
+  assert.match(getComposer(), /value="분실물"/);
+  assert.doesNotMatch(getComposer(), /현재 보관 장소/);
 });
 
 test('cast links found item to visitor lost item and displays storage location', () => {

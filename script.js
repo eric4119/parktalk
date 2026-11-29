@@ -33,7 +33,7 @@ const navGroups = [
 
 let state = { page: "home", search: "", menuDate: null };
 let boardMenuOpen = false;
-let demoChat = JSON.parse(localStorage.getItem("parktalk-demo-chat") || "[]");
+let activeConversation = null;
 let assistantTurns = [];
 let joinedRooms = JSON.parse(sessionStorage.getItem("parktalk-demo-joined-rooms") || "[]");
 const isJoined = (name) => joinedRooms.includes(name);
@@ -124,12 +124,11 @@ function restoreTopbar() {
   if (t && _defaultTopbarHTML) { t.innerHTML = _defaultTopbarHTML; refreshProfile(); }
 }
 const BOARD_LABELS = { board: "게시판", free: "자유게시판", trade: "중고 거래", new: "신규 게시판", qa: "신규 게시판", praise: "칭찬 게시판", missing: "미아 게시판", lost: "분실물 게시판" };
-const _backBtn = () => `<button class="icon-btn" data-nav="home" aria-label="뒤로가기">${iosIcon("back")}</button>`;
 function boardTopbar() {
   const title = BOARD_LABELS[state.page] || "게시판";
   setPageTopbar(title, '',
     `<button class="icon-btn" id="searchToggleBtn" aria-label="검색">${iosIcon("search")}</button><button class="icon-btn" data-pb-write aria-label="글쓰기">${iosIcon("compose")}</button>`,
-    _backBtn());
+    '');
 }
 window.ParkTopbar = { set: setPageTopbar, board: boardTopbar };
 
@@ -142,9 +141,8 @@ ${todayMenuPreview()}
 <button class="outline" style="margin-top:12px" data-nav="menu">자세히 보기</button>
 </section>
 <section class="card avatar-card">
-<span class="eyebrow">새로운 공간을 준비 중이에요</span>
-<div class="avatar-scene">${iosIcon("paw")}</div>
-<p>동물 친구를 고르고 함께 키우는 공간이 생길 예정이에요.</p>
+<span class="eyebrow">동물 친구의 하루</span>
+<p>내 동물 친구를 만나고, 함께 돌보며 방을 꾸며 보세요.</p>
 <button class="primary" data-nav="map">동물 키우기 보기</button>
 </section>
 </div>`;
@@ -236,10 +234,8 @@ function booking() {
 }
 function ai() {
   const prompts = ["오늘 식당 메뉴 알려줘", "반려동물 데려와도 돼?", "주차장 꽉 차면 어디로 가?", "근처 제휴 가게 있어?"];
-  return head("AI 생활 도우미", "캐스트 생활에 관해 질문해 보세요.", "", "home") + `<section class="card padded chat-card">
-    <p class="note">파크톡 FAQ, 에버랜드 공식 안내(FAQ·이용 안내·교통), 주변 가게, 게시판 글을 바탕으로 AI가 답해요. 가져온 내용은 출처를 함께 보여주고, 누르면 원래 글이나 공식 페이지로 이동해요.</p>
-    <div class="chat-messages" aria-label="도우미 대화" aria-live="polite"><p class="chat-bubble chat-bubble--other">안녕하세요! 식단, 캐스트 인증, 주변 가게, 앱 사용법을 물어보세요.</p>${assistantTurns.map((turn) => `<p class="chat-bubble chat-bubble--me">${esc(turn.question)}</p><p class="chat-bubble chat-bubble--other ${turn.pending ? "chat-bubble--pending" : ""}">${esc(turn.answer)}${turn.pending ? "" : sourceLine(turn)}</p>`).join("")}</div>
-    <div class="chat-prompts">${prompts.map((prompt) => `<button type="button" class="outline" data-ai-prompt="${esc(prompt)}">${esc(prompt)}</button>`).join("")}</div>
+  return head("AI 생활 도우미", "캐스트 생활에 관해 질문해 보세요.") + `<section class="card padded chat-card ai-chat-card ${assistantTurns.length ? "has-turns" : ""}">
+    <div class="chat-messages" aria-label="도우미 대화" aria-live="polite"><p class="note">파크톡 FAQ, 에버랜드 공식 안내(FAQ·이용 안내·교통), 주변 가게, 게시판 글을 바탕으로 AI가 답해요. 가져온 내용은 출처를 함께 보여주고, 누르면 원래 글이나 공식 페이지로 이동해요.</p><p class="chat-bubble chat-bubble--other">안녕하세요! 식단, 캐스트 인증, 주변 가게, 앱 사용법을 물어보세요.</p><div class="chat-prompts">${prompts.map((prompt) => `<button type="button" class="outline" data-ai-prompt="${esc(prompt)}">${esc(prompt)}</button>`).join("")}</div>${assistantTurns.map((turn) => `<p class="chat-bubble chat-bubble--me">${esc(turn.question)}</p><p class="chat-bubble chat-bubble--other ${turn.pending ? "chat-bubble--pending" : ""}">${esc(turn.answer)}${turn.pending ? "" : sourceLine(turn)}</p>`).join("")}</div>
     <form id="assistantForm" class="chat-compose"><input name="question" maxlength="200" aria-label="도우미에게 질문" placeholder="궁금한 내용을 입력해 주세요" required><button class="primary" type="submit">질문</button></form>
   </section>`;
 }
@@ -267,7 +263,10 @@ async function askAssistant(question) {
   const history = assistantTurns.filter((turn) => !turn.pending).slice(-6).map(({ question, answer }) => ({ question, answer }));
   const turn = { question: text, answer: "답변을 준비하고 있어요…", pending: true };
   assistantTurns.push(turn);
-  if (state.page === "ai") render();
+  if (state.page === "ai") {
+    render();
+    $(".chat-messages")?.scrollTo(0, $(".chat-messages").scrollHeight);
+  }
   // 현재 모드에서 볼 수 있는 게시글만 검색된다(캐스트 전용 게시판은 방문객에게 안 보임).
   const posts = window.ParkBoards?.search?.(text, 3) || [];
   let result = null;
@@ -295,21 +294,23 @@ async function askAssistant(question) {
   }
 }
 function messages() {
-  return `<section class="card padded chat-card">
-      <div class="chat-heading"><span class="chat-avatar">${iosIcon("messages")}</span><div><strong>파크톡 시연 대화</strong><small>이 브라우저에만 표시됩니다</small></div></div>
-      <div class="chat-messages" aria-label="시연 대화 내용"><p class="chat-bubble chat-bubble--other">안녕하세요! 여기서 채팅 화면을 체험할 수 있어요.</p>${demoChat.map((message) => `<p class="chat-bubble chat-bubble--me">${esc(message)}</p>`).join("")}</div>
-      <form id="demoChatForm" class="chat-compose"><input name="message" maxlength="200" aria-label="시연 메시지" placeholder="메시지를 입력해 보세요" required><button class="primary" type="submit">보내기</button></form>
-      <div class="chat-footer"><p class="muted chat-note">실제 캐스트에게 메시지가 전송되지 않습니다.</p>${demoChat.length ? '<button class="chat-clear" type="button" data-chat-clear>시연 대화 지우기</button>' : ""}</div>
-    </section>`;
+  const me = window.ParkAuth?.id();
+  if (activeConversation) {
+    const thread = window.ParkMessages.thread(me, activeConversation);
+    if (!thread) activeConversation = null;
+    else return `<section class="card padded pt-thread"><div class="pt-thread-head"><span class="chat-avatar">${window.ParkProfiles.avatar(thread.otherId, thread.otherName)}</span><div><strong>${esc(thread.otherName)}</strong><small>${esc(thread.subject || '쪽지')}</small></div></div><div class="chat-messages pt-thread-messages" aria-label="대화 내용">${thread.messages.map(m => `<div class="pt-message ${m.senderId === me ? 'is-mine' : ''}"><p class="chat-bubble ${m.senderId === me ? 'chat-bubble--me' : 'chat-bubble--other'}">${esc(m.text)}</p><small>${new Date(m.at).toLocaleString('ko-KR', {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>`).join('')}</div><form id="demoChatForm" class="chat-compose"><input name="message" maxlength="500" aria-label="쪽지 입력" placeholder="메시지를 입력해 주세요" required><button class="primary" type="submit">전송</button></form></section>`;
+  }
+  const threads = window.ParkMessages.list(me);
+  return `<section class="pt-inbox"><div class="pt-inbox-intro"><h1>내 대화</h1><p>게시글 작성자에게 쪽지를 보내면 대화가 여기에 표시돼요.</p></div>${threads.length ? threads.map(t => `<button class="pt-conversation" type="button" data-chat-open="${esc(t.id)}"><span class="chat-avatar">${window.ParkProfiles.avatar(t.otherId, t.otherName)}</span><span class="pt-conversation-copy"><strong>${esc(t.otherName)}</strong><small>${esc(t.lastText || t.subject || '대화를 시작해 보세요')}</small></span><time>${t.updatedAt ? new Date(t.updatedAt).toLocaleDateString('ko-KR') : ''}</time></button>`).join('') : `<div class="pt-inbox-empty">${iosIcon('messages')}<strong>아직 채팅이 없어요</strong><p>중고 거래 게시글에서 ‘작성자에게 쪽지’를 눌러 시작해 보세요.</p></div>`}<p class="pt-demo-note">시연용 대화는 이 브라우저의 계정끼리만 공유돼요.</p></section>`;
 }
 function settings() {
   const me = account();
-  return head("앱 설정", "내 이용 정보를 확인하고 모드를 변경해요.", "", "home") +
+  return head("앱 설정", "내 이용 정보를 확인하고 모드를 변경해요.") +
     `<section class="card padded settings-card"><button type="button" class="settings-profile profile-edit-row" data-profile-edit><span class="mini-avatar">${window.ParkProfiles.avatar(window.ParkAuth?.id?.(), me.name)}</span><div><strong>${esc(me.name)}</strong><small>캐스트 모드 · ${me.type}</small></div><span class="profile-edit-hint">수정 ›</span></button>
       <div class="settings-row"><span>이용 모드</span><strong>캐스트</strong></div>
       <div class="settings-row"><span>계정 유형</span><strong>${me.type}</strong></div>
       <div class="settings-row"><span>사원증 인증</span><strong>기획 중</strong></div>
-      <p class="note">${me.guest ? "로그인 없이 체험 중이에요. 글과 댓글은 '게스트'로 표시돼요. " : ""}실제 계정 인증과 다른 사용자와의 채팅은 서버 연동 후 제공됩니다.</p>
+      <p class="note">현재 쪽지는 같은 브라우저의 시연 계정끼리 이용할 수 있어요. 다른 기기와 연결하려면 서버 연동이 필요합니다.</p>
       <div class="settings-actions"><button class="outline" type="button" data-auth-action="switch">일반 사용자 모드로 전환</button><button class="outline" type="button" data-auth-action="logout">로그아웃</button></div>
     </section>`;
 }
@@ -322,7 +323,7 @@ const pages = {
   menu: { render: menu, title: "식당 메뉴" },
   booking: { render: booking, title: "가게 예약" },
   ai: { render: ai, title: "AI 생활 도우미" },
-  messages: { render: messages, title: "채팅", mount() { setPageTopbar("채팅", '', '', _backBtn()); }, unmount: restoreTopbar },
+  messages: { render: messages, title: "채팅", mount() { setPageTopbar("채팅", '', '', activeConversation ? `<button class="icon-btn" data-chat-back aria-label="채팅 목록으로">${iosIcon('back')}</button>` : ''); }, unmount: restoreTopbar },
   settings: { render: settings, title: "앱 설정" },
   search: {
     render: searchPage,
@@ -342,10 +343,12 @@ function render() {
   $("#view").innerHTML = page.render();
   page.mount?.();
   mountedPage = page;
+  syncHeaderShadow();
   document.title = `${page.title || "파크톡"} | ParkTalk`;
 }
 function go(page) {
   window.ParkBoards.leaveDetail();
+  if (page !== 'messages') activeConversation = null;
   if (window.ParkAuth && window.ParkAuth.role() !== "cast") return toast("캐스트 모드에서 이용해 주세요.");
   if (page === "new" || page === "qa") {
     window.ParkBoards?.selectKind?.("question");
@@ -357,6 +360,12 @@ function go(page) {
   scrollTo(0, 0);
   history.replaceState(null, "", "#" + state.page);
 }
+function syncHeaderShadow() {
+  document.querySelector('.topbar')?.classList.toggle('is-scrolled', window.scrollY > 3);
+}
+window.addEventListener('scroll', syncHeaderShadow, { passive: true });
+window.addEventListener('storage', e => { if (e.key === 'parktalk-messages-v1' && state.page === 'messages') render(); });
+window.ParkChat = { open(toId, toName, subject = '') { activeConversation = window.ParkMessages.open(window.ParkAuth?.id(), toId, toName, subject); go('messages'); } };
 // 캐스트 모드를 떠날 때(일반 사용자 모드 전환·로그아웃) 현재 페이지 정리
 function leave() {
   mountedPage?.unmount?.();
@@ -372,6 +381,7 @@ document.addEventListener("click", (e) => {
   if (b.classList.contains("close")) $("#modal").close();
   else if (b.dataset.nav) {
     if (b.tagName === "A") e.preventDefault();
+    if (b.dataset.nav === 'messages') activeConversation = null;
     go(b.dataset.nav);
   }
   else if (b.dataset.menuShift) {
@@ -379,11 +389,8 @@ document.addEventListener("click", (e) => {
     render();
   }
   else if (b.dataset.aiPrompt) askAssistant(b.dataset.aiPrompt);
-  else if (b.dataset.chatClear !== undefined) {
-    demoChat = [];
-    localStorage.removeItem("parktalk-demo-chat");
-    render();
-  }
+  else if (b.hasAttribute('data-chat-back')) { activeConversation = null; render(); }
+  else if (b.dataset.chatOpen) { activeConversation = b.dataset.chatOpen; render(); }
   else if (b.id === "writeBtn") window.ParkBoards.write();
   else if (b.dataset.join) {
     const name = b.dataset.join;
@@ -431,8 +438,8 @@ document.addEventListener("submit", (event) => {
   event.preventDefault();
   const message = String(new FormData(event.target).get("message") || "").trim();
   if (!message) return;
-  demoChat.push(message.slice(0, 200));
-  localStorage.setItem("parktalk-demo-chat", JSON.stringify(demoChat));
+  if (!activeConversation) return;
+  window.ParkMessages.send(activeConversation, window.ParkAuth?.id(), message.slice(0, 500));
   render();
   $(".chat-messages")?.scrollTo(0, $(".chat-messages").scrollHeight);
 });

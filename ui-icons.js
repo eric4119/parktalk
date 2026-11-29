@@ -35,12 +35,12 @@
     close: '<path d="M5 5 19 19M19 5 5 19"/>',
     plus: '<path d="M12 4v16M4 12h16"/>',
     compose: '<path d="M11 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/><path d="m17.5 2.5 2 2L11 13l-3 1 1-3z"/>',
-    swap: '<path d="M17 8A6.5 6.5 0 0 0 7 8"/><path d="M5 6l2 2-2 2"/><path d="M7 16A6.5 6.5 0 0 0 17 16"/><path d="M19 14l-2 2 2 2"/>',
+    swap: '<path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/>',
   };
-  const gear = '<path d="M13 2h6l.7 3.3 2.2.9 2.8-1.8 4.2 4.2-1.8 2.8.9 2.2 3.3.7v6l-3.3.7-.9 2.2 1.8 2.8-4.2 4.2-2.8-1.8-2.2.9-.7 3.3h-6l-.7-3.3-2.2-.9-2.8 1.8-4.2-4.2 1.8-2.8-.9-2.2L.7 19v-6l3.3-.7.9-2.2-1.8-2.8 4.2-4.2 2.8 1.8 2.2-.9z"/><circle cx="16" cy="16" r="5"/>';
+  const gear = '<path d="M12 3.5h8l.7 3.2 2 1.1 3-1.3 4 6.9-2.3 2.1v2.9l2.3 2.1-4 6.9-3-1.3-2 1.1-.7 3.2h-8l-.7-3.2-2-1.1-3 1.3-4-6.9 2.3-2.1v-2.9L2.6 13.4l4-6.9 3 1.3 2-1.1z"/><circle cx="16" cy="17" r="5"/>';
   window.ParkIcons = (name, className = "ui-icon") => {
     if (name === "settings") {
-      return `<svg class="${className}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${gear}</svg>`;
+      return `<svg class="${className}" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${gear}</svg>`;
     }
     if (name === "meal") {
       return `<svg class="${className}" viewBox="0 0 708 439" fill="none" aria-hidden="true" focusable="false">

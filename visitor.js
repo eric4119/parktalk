@@ -130,7 +130,7 @@
   }
   function header() {
     const SECTION_TITLES = { board: "게시판", group: "일행", create: "일행", join: "일행", consent: "일행", map: mapMode === 'solo' ? null : "지도", explore: "검색", route: "검색", profile: "앱 설정" };
-    const BACK_TARGETS = { create: "group", join: "group", consent: "group", map: "group" };
+    const BACK_TARGETS = { create: "group", join: "group", consent: "group", map: "group", route: "explore" };
     const sectionTitle = SECTION_TITLES[view];
     const searchIcon = `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>`;
     const rightIcons = view === "board"
@@ -152,7 +152,7 @@
     if (!sectionTitle) {
       return `<header class="pv-header">
 <button type="button" class="pv-header-brand" data-pv-view="home" aria-label="파크톡 홈으로 이동">
-<svg class="pv-header-brand-icon ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+<img class="pv-header-brand-icon" src="assets/parktalk-logo-transparent.png" alt="" aria-hidden="true">
 <span class="pv-header-brand-name">파크톡</span>
 </button>
 ${rightIcons}
@@ -160,9 +160,9 @@ ${rightIcons}
     }
     const backTarget = BACK_TARGETS[view] || "home";
     return `<header class="pv-header pv-header--section">
-<button type="button" class="icon-btn pv-header-back" data-pv-view="${backTarget}" aria-label="뒤로가기">
+${['board','group','profile'].includes(view) || (view === 'map' && mapMode === 'solo') ? '' : `<button type="button" class="icon-btn pv-header-back" data-pv-view="${backTarget}" aria-label="뒤로가기">
 <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-</button>
+</button>`}
 <span class="pv-header-title">${sectionTitle}</span>
 ${rightIcons}
 </header>`;
@@ -180,15 +180,13 @@ ${rightIcons}
       <section class="pv-missing-banner"><span>미아·보호자 찾기</span><strong>아이와 떨어졌다면<br>즉시 근처 캐스트에게 알려주세요.</strong><a href="tel:0313205050">손님상담실 ${HELP_PHONE} 전화하기</a></section>
       <div class="pv-section-heading">
 <h2>소통 · 신고 양식</h2>
-<span>BOARD</span>
 </div>
       <div class="pv-board-grid" style="grid-template-columns:repeat(2,1fr)">
-        <button type="button" data-pv-board="lost">${icon("found")}<strong>분실물·습득물</strong></button>
-        <button type="button" data-pv-board="missing">${icon("child")}<strong>미아 찾기</strong></button>
+        <button type="button" data-pv-board="lost"><strong>분실물·습득물</strong></button>
+        <button type="button" data-pv-board="missing"><strong>미아 찾기</strong></button>
       </div>
       <div class="pv-section-heading">
 <h2>일행과 연결하기</h2>
-<span>STEP 01</span>
 </div>
       <button type="button" class="pv-discover-card" data-pv-view="explore">${icon("search")}<span><strong>카피바라 · 간식 어디 있지?</strong><small>동물과 먹거리를 검색하고 구역 안내 보기</small></span>${icon("arrow")}</button>
       ${
@@ -341,21 +339,20 @@ ${rightIcons}
       ? places.filter((place) => (wantsAnimal && place.kind === "동물") || (wantsSnack && place.kind === "간식"))
       : places.filter((place) => `${place.name} ${zones[place.zone]} ${place.terms}`.toLowerCase().includes(query));
     return `<div class="pv-content pv-explore">
-      <button type="button" class="pv-back" data-pv-view="home" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:14px">${icon("back")} 홈으로</button>
+      <button type="button" class="pv-back pv-explore-back" data-pv-view="home">홈으로</button>
       ${title("파크 탐색", "어디로 가고 싶나요?", "동물과 간식 매장을 검색해 목적지 구역을 확인해 보세요.")}
       <form id="pv-search-form" class="pv-search-form"><label for="pv-place-query">장소 또는 먹거리 검색</label><div><input id="pv-place-query" name="query" value="${escapeHtml(searchTerm)}" placeholder="카피바라, 핫도그, 츄러스" autocomplete="off"><button type="submit">검색</button></div></form>
-      <div class="pv-query-chips"><button type="button" data-pv-query="카피바라">${icon("paw")} 카피바라</button><button type="button" data-pv-query="핫도그">${icon("hotdog")} 핫도그</button><button type="button" data-pv-query="츄러스">${icon("churros")} 츄러스</button></div>
+      <div class="pv-query-chips"><button type="button" data-pv-query="카피바라">카피바라</button><button type="button" data-pv-query="핫도그">핫도그</button><button type="button" data-pv-query="츄러스">츄러스</button></div>
       <div class="pv-section-heading"><h2>${searchTerm ? "검색 결과" : "추천 장소"}</h2><span>${matches.length}곳</span></div>
-      ${matches.length ? `<div class="pv-place-list">${matches.map((place) => `<button type="button" class="pv-place-card" data-pv-destination="${place.id}"><span class="pv-place-emoji">${icon(place.kind === "동물" ? "paw" : "food")}</span><span><small>${place.kind} · ${zones[place.zone]} · 공식 지도 ${place.number}번</small><strong>${place.name}</strong><em>${place.detail}</em></span>${icon("arrow")}</button>`).join("")}</div>` : '<div class="pv-empty-note">검색 결과가 없어요. 카피바라, 핫도그 또는 츄러스로 다시 검색해 보세요.</div>'}
+      ${matches.length ? `<div class="pv-place-list">${matches.map((place) => `<button type="button" class="pv-place-card" data-pv-destination="${place.id}"><span><small>${place.kind} · ${zones[place.zone]} · 공식 지도 ${place.number}번</small><strong>${place.name}</strong><em>${place.detail}</em></span></button>`).join("")}</div>` : '<div class="pv-empty-note">검색 결과가 없어요. 카피바라, 핫도그 또는 츄러스로 다시 검색해 보세요.</div>'}
       <p class="pv-guide-note">2025년 11월 에버랜드 공식 가이드 기준입니다. 동물 전시와 메뉴·매장 운영은 현장에서 달라질 수 있어요.</p>
-      <a class="pv-guide-link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">에버랜드 공식 가이드 지도 보기 ↗</a>
+      <a class="pv-guide-link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">에버랜드 공식 가이드 지도 보기</a>
     </div>`;
   }
   function routePage() {
     const place = places.find((item) => item.id === destinationId) || places[0];
     const sameZone = startZone === place.zone;
     return `<div class="pv-content pv-route">
-      <button type="button" class="pv-back" data-pv-view="explore">${icon("back")} 검색 결과로 돌아가기</button>
       ${title("목적지 안내", place.name, `${zones[place.zone]} · 공식 가이드 지도 ${place.number}번`)}
       <form id="pv-route-form" class="pv-card pv-route-start"><label for="pv-start-zone">출발 구역 선택</label><select id="pv-start-zone" name="startZone">${Object.entries(zones).map(([id, label]) => `<option value="${id}" ${startZone === id ? "selected" : ""}>${label}</option>`).join("")}</select><button class="pv-button" type="submit">경로 다시 보기 ${icon("arrow")}</button></form>
       <section class="pv-card pv-route-card" aria-label="목적지까지 구역 안내"><div class="pv-route-track"><span class="pv-route-dot">1</span><div><small>출발</small><strong>${zones[startZone]}</strong></div></div><div class="pv-route-track"><span class="pv-route-dot">2</span><div><small>${sameZone ? "구역 내부 이동" : "안내 표지판 따라 이동"}</small><strong>${sameZone ? `${zones[place.zone]} 안에서 시설 번호 찾기` : `${zones[place.zone]} 방향으로 이동`}</strong></div></div><div class="pv-route-track"><span class="pv-route-dot">3</span><div><small>도착</small><strong>${place.name} · ${place.number}번</strong></div></div></section>
@@ -421,7 +418,7 @@ ${group.consent
 </div>`;
   }
   function profilePage() {
-    return `<div class="pv-content"><button type="button" class="pv-back" data-pv-view="home" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:14px">${icon("back")} 홈으로</button>${title("앱 설정", `${escapeHtml(userName)}님`, "일반 사용자 모드로 이용 중입니다.")}
+    return `<div class="pv-content">${title("앱 설정", `${escapeHtml(userName)}님`, "일반 사용자 모드로 이용 중입니다.")}
       <button type="button" class="pv-card pv-profile-card profile-edit-row" data-profile-edit aria-label="내 프로필 수정">
 <span class="pv-profile-avatar">${window.ParkProfiles.avatar(window.ParkAuth.id(),userName)}</span>
 <div>
@@ -820,8 +817,11 @@ ${group.consent
 <nav class="pv-bottom-nav" aria-label="일반 사용자 메뉴">${navigation()}</nav>
 </div>
 </div>${notice ? `<div class="pv-toast" role="status">${escapeHtml(notice)}</div>` : ""}`;
+    syncHeaderShadow();
     if (view === 'map' && (group || mapMode === 'solo')) requestAnimationFrame(initNaverMap);
   }
+  function syncHeaderShadow() { root()?.querySelector('.pv-header')?.classList.toggle('is-scrolled', window.scrollY > 3); }
+  window.addEventListener('scroll', syncHeaderShadow, { passive: true });
   // 새로고침해도 다시 열 수 있는 화면(다른 화면은 직전 선택 상태가 필요해서 홈으로 돌아간다)
   const RESTORABLE = ["home", "board", "group", "map", "profile", "explore", "create", "join"];
   function setView(next) {

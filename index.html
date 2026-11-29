@@ -31,13 +31,13 @@
         <div class="side-bottom">
           <div class="mini-avatar">캐</div>
           <div><strong>신입 캐스트</strong><small>시연 계정</small></div>
-          <button id="settingsBtn" title="앱 설정" aria-label="앱 설정 열기"><svg class="ui-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2h6l.7 3.3 2.2.9 2.8-1.8 4.2 4.2-1.8 2.8.9 2.2 3.3.7v6l-3.3.7-.9 2.2 1.8 2.8-4.2 4.2-2.8-1.8-2.2.9-.7 3.3h-6l-.7-3.3-2.2-.9-2.8 1.8-4.2-4.2 1.8-2.8-.9-2.2L.7 19v-6l3.3-.7.9-2.2-1.8-2.8 4.2-4.2 2.8 1.8 2.2-.9z"/><circle cx="16" cy="16" r="5"/></svg></button>
+          <button id="settingsBtn" title="앱 설정" aria-label="앱 설정 열기"><svg class="ui-icon" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5h8l.7 3.2 2 1.1 3-1.3 4 6.9-2.3 2.1v2.9l2.3 2.1-4 6.9-3-1.3-2 1.1-.7 3.2h-8l-.7-3.2-2-1.1-3 1.3-4-6.9 2.3-2.1v-2.9L2.6 13.4l4-6.9 3 1.3 2-1.1z"/><circle cx="16" cy="17" r="5"/></svg></button>
         </div>
       </aside>
       <div class="main-wrap">
         <header class="topbar">
           <a class="topbar-brand" href="#home" data-nav="home" aria-label="파크톡 홈">
-            <svg class="topbar-brand-icon ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+            <img class="topbar-brand-icon" src="assets/parktalk-logo-transparent.png" alt="" aria-hidden="true" />
             <span class="topbar-brand-name">파크톡</span>
           </a>
           <div class="search-wrap">
@@ -93,7 +93,7 @@
     </div>
     <div id="visitorApp" hidden></div>
     <button class="cast-mode-switch" data-auth-action="switch" id="castModeSwitch" aria-label="모드 전환" hidden>
-      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8A6.5 6.5 0 0 0 7 8"/><path d="M5 6l2 2-2 2"/><path d="M7 16A6.5 6.5 0 0 0 17 16"/><path d="M19 14l-2 2 2 2"/></svg>
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg>
     </button>
     <div id="toast" role="status" aria-live="polite"></div>
     <dialog id="modal">
@@ -109,6 +109,7 @@
     <script src="profiles.js"></script>
     <script src="lost-match.js"></script>
     <script src="lost-ai.js"></script>
+    <script src="messages.js"></script>
     <script src="boards.js"></script>
     <script src="script.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>

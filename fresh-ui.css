@@ -331,6 +331,74 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .auth-lead { font-size: 14px; }
 }
 
+/* Header depth appears only after the page is scrolled. */
+.topbar, .pv-header, .topbar:not(.is-scrolled), .pv-header:not(.is-scrolled) {
+  box-shadow: none;
+}
+.topbar.is-scrolled, .pv-header.is-scrolled {
+  box-shadow: 0 5px 16px rgba(28, 34, 29, .11);
+}
+
+/* Board composer occupies its own page. */
+.pb-compose-page { max-width: 700px; margin: 0 auto; padding: 18px 12px 96px; }
+.pb-compose-heading { margin-bottom: 26px; }
+.pb-compose-heading h1 { margin: 0 0 7px; font-size: 28px; color: var(--park-ink); }
+.pb-compose-heading p { margin: 0; color: var(--park-muted); }
+.pb-compose-page .pv-board-form { margin: 0; padding: 25px; border: 1px solid #e8e2d3; border-radius: 20px; background: #fff; gap: 20px; }
+.pb-compose-page .pv-board-form label { font-size: 14px; gap: 9px; }
+.pb-compose-page .pv-board-form input, .pb-compose-page .pv-board-form select, .pb-compose-page .pv-board-form textarea { font-size: 15px; padding: 12px; border-radius: 11px; }
+.pb-compose-page .pv-board-form textarea { min-height: 145px; }
+.pb-compose-page .pv-board-form .primary { min-height: 47px; }
+@media (max-width: 700px) { .pb-compose-page { padding: 8px 0 100px; } .pb-compose-page .pv-board-form { padding: 20px 16px; } }
+
+/* Inbox and conversation room. */
+.pt-inbox { max-width: 720px; margin: 0 auto; }
+.pt-inbox-intro { margin-bottom: 22px; }
+.pt-inbox-intro h1 { margin: 0 0 6px; font-size: 28px; }
+.pt-inbox-intro p, .pt-demo-note { color: var(--park-muted); font-size: 13px; line-height: 1.5; }
+.pt-conversation { display: flex; align-items: center; width: 100%; gap: 13px; border: 0; border-bottom: 1px solid #eee9de; background: #fff; padding: 17px 14px; text-align: left; cursor: pointer; }
+.pt-conversation:hover { background: #fff9e9; }
+.pt-conversation-copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.pt-conversation-copy strong { font-size: 15px; }
+.pt-conversation-copy small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--park-muted); font-size: 13px; }
+.pt-conversation time { align-self: flex-start; white-space: nowrap; color: var(--park-muted); font-size: 11px; }
+.pt-inbox-empty { display: grid; justify-items: center; gap: 8px; padding: 80px 20px; border: 1px solid #eee9de; border-radius: 18px; background: #fff; text-align: center; }
+.pt-inbox-empty svg { width: 32px; height: 32px; color: #b88b32; }
+.pt-inbox-empty p { margin: 0; color: var(--park-muted); }
+.pt-demo-note { margin-top: 18px; }
+.pt-thread { max-width: 720px; margin: 0 auto; }
+.pt-thread-head { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid #eee9de; }
+.pt-thread-head > button { display: grid; place-items: center; width: 35px; height: 35px; border: 0; background: transparent; cursor: pointer; }
+.pt-thread-head > div { display: grid; gap: 3px; }
+.pt-thread-head small { color: var(--park-muted); }
+.pt-thread-messages { height: min(54vh, 490px); min-height: 280px; }
+.pt-message { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.pt-message.is-mine { align-items: flex-end; }
+.pt-message small { color: var(--park-muted); font-size: 10px; }
+
+/* Give the visitor search a calmer reading width and more space between steps. */
+.pv-explore { max-width: 680px; }
+.pv-shell[data-view="explore"] .pv-main-content { padding: 24px 18px 110px; }
+.pv-explore-back { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 22px; }
+.pv-explore-back svg { width: 18px; height: 18px; }
+.pv-explore .pv-title { margin: 14px 0 28px; }
+.pv-explore .pv-title p { max-width: 36em; line-height: 1.65; }
+.pv-explore .pv-search-form { margin: 0 0 18px; padding: 22px; border: 1px solid #e9e3d6; border-radius: 18px; background: #fff; }
+.pv-explore .pv-search-form label { margin-bottom: 12px; }
+.pv-explore .pv-search-form > div { gap: 10px; }
+.pv-explore .pv-search-form input { min-height: 47px; }
+.pv-explore .pv-query-chips { gap: 9px; margin: 0 0 38px; }
+.pv-explore .pv-query-chips button { padding: 9px 13px; }
+.pv-explore .pv-section-heading { margin-bottom: 16px; }
+.pv-explore .pv-place-list { gap: 13px; }
+.pv-explore .pv-place-card { min-height: 90px; padding: 17px; gap: 15px; }
+.pv-explore .pv-place-card small { line-height: 1.5; }
+.pv-explore .pv-guide-note { margin-top: 25px; line-height: 1.65; }
+@media (max-width: 480px) {
+  .pv-explore .pv-search-form { padding: 17px; }
+  .pv-explore .pv-place-card { padding: 14px; }
+}
+
 /* Shared community lists (all neutral gray) */
 .pb-directory { display: grid; }
 .pb-directory button { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; border-bottom: 1px solid #f4f4f5; background: #ffffff; padding: 17px 0; text-align: left; color: var(--park-ink); }
@@ -542,8 +610,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 90px;
-  padding: 12px 8px;
+  min-height: 76px;
+  padding: 11px 8px;
   font-size: 14px;
 }
 
@@ -693,7 +761,7 @@ body:has(.pb-detail-page) .pv-header .pv-header-brand { display: none; }
 
 /* ── 게시판 페이지 상단 padding 없애기 ── */
 @media (max-width: 700px) {
-  .pb-page { margin-top: -40px; }
+  .pb-page { margin-top: -24px; }
 }
 
 /* ── 페이지 헤더 타이틀 (3-column: spacer | title | actions) ── */
@@ -747,4 +815,60 @@ body:has(.pb-detail-page) .pv-header .pv-header-brand { display: none; }
   body.search-open .topbar { display: none; }
   body.search-open #view { padding-top: 0; }
   .srch-wrap { min-height: 100vh; }
+}
+
+/* Compact top-level pages and keep their heading rhythm consistent. */
+.topbar-brand-icon, .pv-header-brand-icon {
+  display: block;
+  width: 48px;
+  height: 32px;
+  object-fit: contain;
+  flex: none;
+}
+.topbar-brand, .pv-header-brand { gap: 3px; }
+.pv-header-right { margin-left: auto; }
+.pt-inbox-intro h1 { line-height: 1.28; letter-spacing: -.05em; }
+.pt-inbox-intro p { margin: 0; font-size: 14px; line-height: 1.55; }
+#view:has(.settings-card) .page-head h1,
+#view:has(.ai-chat-card) .page-head h1 { font-weight: 700; }
+
+/* Let sample questions scroll away with the conversation. */
+.ai-chat-card { display: flex; flex-direction: column; }
+.ai-chat-card .chat-messages > .note { flex: none; margin: 0; }
+.ai-chat-card .chat-messages {
+  flex: 1;
+  height: clamp(220px, 38vh, 360px);
+  min-height: 160px;
+  padding: 12px 4px;
+}
+.ai-chat-card .chat-prompts { flex: none; margin: 8px 0 0; }
+.ai-chat-card:not(.has-turns) .chat-prompts { margin-top: auto; }
+.ai-chat-card .chat-compose { flex: none; margin-top: 10px; }
+.ai-chat-card .chat-compose input { min-height: 44px; font-size: 14px; }
+
+/* Visitor search uses text-only controls without oversized icon placeholders. */
+.pv-explore .pv-explore-back { margin-bottom: 12px; }
+.pv-explore .pv-title { margin: 0 0 21px; }
+.pv-explore .pv-query-chips { margin-bottom: 25px; }
+.pv-explore .pv-place-card { min-height: 0; padding: 15px 17px; }
+.pv-explore .pv-place-card > span:first-child { flex: 1; min-width: 0; }
+
+@media (max-width: 700px) {
+  #view { padding-top: 24px; }
+  .page-head { margin-bottom: 18px; }
+  .page-head h1, .pv-title h1, .pt-inbox-intro h1 { font-size: 28px; line-height: 1.28; }
+  .page-head p, .pv-title p, .pt-inbox-intro p { font-size: 14px; line-height: 1.55; }
+  .pv-main-content { padding-top: 24px; }
+  .pv-shell[data-view="explore"] .pv-main-content { padding-top: 20px; }
+  .pv-shell[data-view="route"] .pv-main-content { padding-top: 22px; }
+  .pt-inbox-intro { margin-bottom: 17px; }
+  #view:has(.ai-chat-card) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 62px);
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  #view:has(.ai-chat-card) .page-head { flex: none; }
+  .ai-chat-card { flex: 1; min-height: 0; width: 100%; padding: 17px 16px; }
+  .ai-chat-card .chat-messages { height: auto; min-height: 0; }
 }

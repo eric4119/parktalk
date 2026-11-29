@@ -10,7 +10,7 @@
     missing: '미아',
     lost: '분실물',
   };
-  const shared = ['missing', 'lost'];
+  const shared = ['lost', 'missing'];
   const castTabs = ['popular', 'free', 'question', 'trade', 'missing', 'lost'];
   const castWriteTabs = ['free', 'trade', 'lost', 'question'];
   const visitorWriteTabs = ['missing', 'lost'];
@@ -74,6 +74,7 @@
   let lostFilter = 'all';
   let quickLinkTargetId = null;
   let detailContext = null;
+  let composeContext = null;
   const authorName = (post) => window.ParkProfiles?.name(post.authorId, post.author) || post.author;
 
   let data = read(KEY, null);
@@ -671,20 +672,27 @@
     if (isCastMode()) {
       const backBtn = `<button type="button" class="icon-btn" data-pb-back aria-label="뒤로가기"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg></button>`;
       window.ParkTopbar?.set(boardLabel || '', '', '', backBtn);
+    } else {
+      const header = document.querySelector('.pv-header');
+      if (header && detailContext) {
+        detailContext.headerHtml ||= header.innerHTML;
+        header.innerHTML = `<button type="button" class="icon-btn pv-header-back" data-pb-back aria-label="게시판으로 돌아가기">${window.ParkIcons('back')}</button><span class="pv-header-title">${escape(boardLabel || '게시판')}</span><span class="pv-header-right"></span>`;
+      }
     }
     window.scrollTo(0, 0);
   }
   function backFromDetail(useHistory = true) {
     if (!detailContext) return;
-    const { target, html, url, scrollY } = detailContext;
+    const { target, html, url, scrollY, headerHtml } = detailContext;
     detailContext = null;
     target.innerHTML = html;
     refresh();
     if (isCastMode()) window.ParkTopbar?.board?.();
+    else if (headerHtml) document.querySelector('.pv-header').innerHTML = headerHtml;
     if (useHistory) history.replaceState(null, '', url);
     window.scrollTo(0, scrollY);
   }
-  function leaveDetail() { detailContext = null; }
+  function leaveDetail() { detailContext = null; composeContext = null; }
   function detail(id) {
     const p = data.find((x) => x.id === id);
     if (!p || !allowed(p.kind)) {
@@ -724,6 +732,7 @@
         } 좋아요 ${total(p)}</button>
         ${missingResolveBtn}
         ${isAuthor && canWrite(p.kind) ? `<button type="button" class="outline" data-pb-edit="${p.id}">수정</button>` : ''}
+        ${p.kind === 'trade' && !isAuthor ? `<button type="button" class="primary" data-pb-message="${p.id}">작성자에게 쪽지</button>` : ''}
         ${isAuthor ? `<button type="button" class="outline" data-pb-delete="${p.id}">내 글 삭제</button>` : ''}
       </div>
       <div class="cast-comments">
@@ -857,8 +866,12 @@
     const tabs = writableTabs();
     if (!tabs.includes(kind)) kind = tabs[0];
     const editing = Boolean(editId);
-    window.parkModal?.(`
-      <h2>${editing ? '게시글 수정' : isCastMode() ? '캐스트 글쓰기' : '방문객 글쓰기'}</h2>
+    const target = document.querySelector(isCastMode() ? '#view' : '.pv-main-content');
+    if (!target) return;
+    composeContext = { target, html: target.innerHTML, url: location.href, scrollY: window.scrollY, headerHtml: document.querySelector(isCastMode() ? '.topbar' : '.pv-header')?.innerHTML };
+    history.pushState({ parkCompose: true }, '', '#write');
+    target.innerHTML = `<section class="pb-compose-page">
+      <div class="pb-compose-heading"><h1>${editing ? '게시글 수정' : '글쓰기'}</h1><p>이야기를 차근차근 작성해 주세요.</p></div>
       <form id="pb-compose" class="pv-board-form" ${editId ? `data-pb-edit-id="${editId}"` : ''}>
         <label>게시판<select name="kind" data-pb-category ${editing ? 'disabled' : ''}>${tabs
           .map((k) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${composeOptionLabel(k)}</option>`)
@@ -867,14 +880,33 @@
         <div id="pb-fields">${fields(kind, preset)}</div>
         <p class="pb-hint">${escape(actor().name)} · ${actor().type} 유형으로 표시됩니다. 이 브라우저의 두 모드에 함께 저장됩니다.</p>
         <button class="primary" type="submit">${editing ? '수정 완료' : '게시하기'}</button>
-      </form>
-    `);
+      </form></section>`;
+    const back = `<button class="icon-btn" type="button" data-pb-compose-back aria-label="게시판으로 돌아가기">${window.ParkIcons('back')}</button>`;
+    if (isCastMode()) window.ParkTopbar?.set('글쓰기', '', '', back);
+    else document.querySelector('.pv-header').innerHTML = `<button type="button" class="icon-btn pv-header-back" data-pb-compose-back aria-label="게시판으로 돌아가기">${window.ParkIcons('back')}</button><span class="pv-header-title">글쓰기</span><span class="pv-header-right"></span>`;
+    window.scrollTo(0,0);
+  }
+  function backFromCompose() {
+    if (!composeContext) return;
+    const { target, html, url, scrollY, headerHtml } = composeContext;
+    composeContext = null;
+    target.innerHTML = html;
+    const header = document.querySelector(isCastMode() ? '.topbar' : '.pv-header');
+    if (header && headerHtml) header.innerHTML = headerHtml;
+    history.replaceState(null, '', url);
+    window.scrollTo(0, scrollY);
   }
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.hasAttribute('data-pb-back')) { backFromDetail(); return; }
+    if (b.hasAttribute('data-pb-compose-back')) { backFromCompose(); return; }
+    if (b.dataset.pbMessage) {
+      const post = data.find(p => p.id === b.dataset.pbMessage);
+      if (post && post.authorId !== actor().id) window.ParkChat?.open(post.authorId, authorName(post), post.title);
+      return;
+    }
     if (b.hasAttribute('data-pb-write')) {
       quickLinkTargetId = null;
       write();
@@ -1120,7 +1152,7 @@
           ...extraFields,
         });
         if (persist()) {
-          document.querySelector('#modal')?.close();
+          backFromCompose();
           refresh();
           detail(existing.id);
           window.parkToast?.('글을 수정했어요.');
@@ -1154,7 +1186,7 @@
           selected = kind;
           query = '';
           lostFilter = 'all';
-          document.querySelector('#modal')?.close();
+          backFromCompose();
           refresh();
           const aiNote = !targetToLink && window.ParkLostAI?.afterSave(newPost, data, isFound);
           if (targetToLink && isFound) {
@@ -1176,7 +1208,7 @@
     }
   });
 
-  window.addEventListener('popstate', () => { if (detailContext) backFromDetail(false); });
+  window.addEventListener('popstate', () => { if (composeContext) backFromCompose(); else if (detailContext) backFromDetail(false); });
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) {
       data = read(KEY, []);
