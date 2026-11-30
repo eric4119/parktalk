@@ -1,4 +1,4 @@
-const CACHE = "parktalk-v64-restore-search";
+const CACHE = "parktalk-v65-system-font";
 const APP_FILES = [
   "./", "./index.html", "./app.html", "./style.css",
   "./auth.css", "./visitor.css", "./theme.css", "./cast-features.css", "./fresh-ui.css",
