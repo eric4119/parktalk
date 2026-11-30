@@ -1,4 +1,4 @@
-const CACHE = "parktalk-v66-pretendard";
+const CACHE = "parktalk-v67-banner";
 const APP_FILES = [
   "./", "./index.html", "./app.html", "./style.css",
   "./auth.css", "./visitor.css", "./theme.css", "./cast-features.css", "./fresh-ui.css",
