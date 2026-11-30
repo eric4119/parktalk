@@ -46,7 +46,7 @@
     [/신분증|주민등록증|면허증|학생증|사원증|교통\s*카드|체크\s*카드|신용\s*카드|카드/, "카드", "지갑/카드"],
     [/에어팟|버즈|이어폰|헤드폰/, "이어폰", "휴대폰/전자기기"], [/보조\s*배터리|충전기|케이블/, "충전기·배터리", "휴대폰/전자기기"],
     [/휴대폰|핸드폰|스마트폰|폰|아이폰|갤럭시/, "휴대폰", "휴대폰/전자기기"], [/카메라|태블릿|아이패드|워치|시계/, "전자기기", "휴대폰/전자기기"],
-    [/백팩|배낭|책가방/, "백팩", "가방/의류"], [/크로스백|숄더백|핸드백|토트백|에코백|미니백|힙색|가방|파우치/, "가방", "가방/의류"],
+    [/백팩|배낭|책가방/, "백팩", "가방/의류"], [/크로스백|숄더백|핸드백|토트백|에코백|미니백|힙색|더플백|보스턴백|쇼핑백|클러치|캐리어|가방|파우치/, "가방", "가방/의류"],
     [/패딩|점퍼|자켓|재킷|코트|후드|가디건|바람막이|외투/, "겉옷", "가방/의류"], [/모자|캡|비니/, "모자", "가방/의류"],
     [/목도리|머플러|장갑|옷/, "의류", "가방/의류"],
     [/신발|운동화|스니커즈|구두|슬리퍼|샌들|크록스|부츠|로퍼|러닝화|축구화|실내화/, "신발", "신발"],
@@ -115,6 +115,11 @@
   }
 
   // AI가 "운동화", "스니커즈"처럼 다르게 부른 물건 이름을 사전의 표준 이름("신발")으로 맞춘다.
+  // 물건 이름(정규화된 것) → 물건 종류. 사전에 없으면 빈 값.
+  function itemKind(item) {
+    const hit = ITEMS.find(([, name]) => name === item) || ITEMS.find(([re]) => re.test(String(item || "")));
+    return hit ? hit[2] : "";
+  }
   function normalizeItem(item) {
     const raw = String(item || "").slice(0, 20);
     const hit = ITEMS.find(([re]) => re.test(raw));
@@ -172,8 +177,14 @@
       if (catA === catB) { s += 3; reasons.push(`같은 종류(${catA})`); }
       else if (catA !== "기타 소지품" && catB !== "기타 소지품") s -= 3;
     }
+    // 물건 이름으로 종류를 다시 본다. 글의 분류가 '기타 소지품'이어도 운동화는 신발, 더플백은 가방이다.
+    // 가방 ↔ 신발처럼 물건 종류가 아예 다르면 다른 물건으로 보고 결과에서 뺀다(mismatch).
+    const kindA = itemKind(ta.item), kindB = itemKind(tb.item);
+    const mismatch = Boolean(kindA && kindB && kindA !== kindB);
     if (ta.item && tb.item) {
-      if (ta.item === tb.item) { s += 2; reasons.push(ta.item); } else s -= 2; // 가방 ↔ 신발처럼 물건이 다르면 감점
+      if (ta.item === tb.item) { s += 2; reasons.push(ta.item); }
+      else if (mismatch) s -= 3;
+      else if (!(kindA && kindA === kindB)) s -= 2; // 같은 종류 안의 다른 이름(가방 ↔ 백팩)은 감점하지 않는다
     }
     const sameColor = ta.colors.filter((c) => tb.colors.includes(c));
     if (sameColor.length) { s += 3; reasons.push(`색상 ${sameColor.join("·")}`); }
@@ -199,7 +210,7 @@
     // 비슷한 정도(%): 한쪽(a)에 적힌 정보로 받을 수 있는 최대 점수 대비 실제 점수
     const possible = Math.max(6, (catA && catA !== "기타 소지품" ? 3 : 0) + (ta.item ? 2 : 0) + (ta.colors.length ? 3 : 0) + (ta.brands.length ? 3 : 0)
       + (zoneA && zoneA !== "기타 구역" ? 2 : 0) + (placeA ? 1 : 0) + (ta.keywords.length ? 2 : 0) + (Number.isFinite(tl) && Number.isFinite(tf) ? 1 : 0));
-    return { score: s, percent: Math.max(0, Math.min(99, Math.round((s / possible) * 100))), reasons, strong };
+    return { score: s, percent: Math.max(0, Math.min(99, Math.round((s / possible) * 100))), reasons, strong: strong && !mismatch, mismatch };
   }
 
   const MIN_SCORE = 4;

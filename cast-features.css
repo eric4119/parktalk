@@ -304,3 +304,9 @@
 .claim-group__head { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: start; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
 .claim-group__head strong { font-size: 14px; }
 .claim-row { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: #fafafa; }
+
+/* 안내 토스트가 하단 탭바(z-index 50, 높이 약 70px)에 가려지지 않게 탭바 위로 올린다 */
+#toast, .pv-toast { z-index: 1100; }
+@media (max-width: 700px) {
+  #toast, .pv-toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
+}
