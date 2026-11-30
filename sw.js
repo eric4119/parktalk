@@ -1,4 +1,4 @@
-const CACHE = "parktalk-v70-merge";
+const CACHE = "parktalk-v71";
 const APP_FILES = [
   "./", "./index.html", "./app.html", "./style.css",
   "./auth.css", "./visitor.css", "./theme.css", "./cast-features.css", "./fresh-ui.css",
