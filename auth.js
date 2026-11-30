@@ -103,6 +103,7 @@
     authRoot.innerHTML = `<div class="auth-layout">
       ${hero()}
       <main class="auth-panel">
+        ${signup ? '<button class="auth-back" type="button" data-auth-action="mode" data-mode="login" aria-label="로그인 화면으로 돌아가기"><span aria-hidden="true">‹</span> 로그인으로 돌아가기</button>' : ""}
         <h2>${signup ? "파크톡 회원가입" : "파크톡 로그인"}</h2>
         <p class="auth-lead">${signup ? "회원가입할 때 이용 유형을 선택해 주세요." : "아이디와 비밀번호로 시작해요."}</p>
         <form id="parkAuthForm" class="auth-form" novalidate>

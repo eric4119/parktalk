@@ -21,7 +21,7 @@
   background: #ffffff;
 }
 body, .app, #visitorApp, .auth-app { background: #ffffff; color: var(--park-ink); font-size: 15.5px; }
-body, button, input, textarea, select { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+body, button, input, textarea, select { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #eab308; outline-offset: 2px; }
 
@@ -344,12 +344,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .pb-compose-heading { margin-bottom: 26px; }
 .pb-compose-heading h1 { margin: 0 0 7px; font-size: 28px; color: var(--park-ink); }
 .pb-compose-heading p { margin: 0; color: var(--park-muted); }
-.pb-compose-page .pv-board-form { margin: 0; padding: 25px; border: 1px solid #e8e2d3; border-radius: 20px; background: #fff; gap: 20px; }
+.pb-compose-page .pv-board-form { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; gap: 20px; }
 .pb-compose-page .pv-board-form label { font-size: 14px; gap: 9px; }
 .pb-compose-page .pv-board-form input, .pb-compose-page .pv-board-form select, .pb-compose-page .pv-board-form textarea { font-size: 15px; padding: 12px; border-radius: 11px; }
 .pb-compose-page .pv-board-form textarea { min-height: 145px; }
 .pb-compose-page .pv-board-form .primary { min-height: 47px; }
-@media (max-width: 700px) { .pb-compose-page { padding: 8px 0 100px; } .pb-compose-page .pv-board-form { padding: 20px 16px; } }
+@media (max-width: 700px) { .pb-compose-page { padding: 8px 0 100px; } .pb-compose-page .pv-board-form { padding: 0; } }
+body.pet-room-open .topbar { display: none; }
+body.pet-room-open #view { padding-top: 0; }
 
 /* Inbox and conversation room. */
 .pt-inbox { max-width: 720px; margin: 0 auto; }

@@ -1,4 +1,4 @@
-const CACHE = "parktalk-v68-fail-fixes";
+const CACHE = "parktalk-v69-fail-fixes";
 const APP_FILES = [
   "./", "./index.html", "./app.html", "./style.css",
   "./auth.css", "./visitor.css", "./theme.css", "./cast-features.css", "./fresh-ui.css",
