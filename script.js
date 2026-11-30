@@ -173,7 +173,7 @@ function board() {
   return window.ParkBoards.page("cast", BOARD_KINDS[state.page] || undefined);
 }
 function map() {
-  return `<button type="button" class="pv-back" data-nav="home" aria-label="뒤로가기">${iosIcon("back")} 뒤로</button>${window.ParkPets.render()}`;
+  return window.ParkPets.render();
 }
 // 식당 메뉴를 열 때 보여 줄 날짜: 오늘 식단이 있으면 오늘, 없으면 가장 가까운 다음 식단 날짜(없으면 오늘)
 function defaultMenuDate() {
@@ -352,6 +352,7 @@ const pages = {
 };
 let mountedPage = null;
 function render() {
+  document.body.classList.toggle("pet-room-open", state.page === "map");
   nav();
   bottomNav();
   refreshProfile();

@@ -786,6 +786,7 @@
         <label>칭찬 내용<textarea name="body" maxlength="1000" placeholder="감사했던 순간을 적어주세요" required>${escape(
           preset.body || '',
         )}</textarea></label>
+        <label>사진 (1MB 이하)<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
       `;
     }
 
@@ -854,6 +855,7 @@
     return `
       <label>제목<input name="title" maxlength="80" value="${escape(preset.title || '')}" required></label>
       <label>내용<textarea name="body" maxlength="1000" required>${escape(preset.body || '')}</textarea></label>
+      <label>사진 (1MB 이하)<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
     `;
   }
 

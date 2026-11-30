@@ -321,3 +321,6 @@
 .auth-info {
   font-size: 14px !important;
 }
+
+.auth-back { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 18px; padding: 6px 0; border: 0; background: transparent; color: #333; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.auth-back span { font-size: 25px; line-height: .7; }
