@@ -77,6 +77,107 @@
   let composeContext = null;
   const authorName = (post) => window.ParkProfiles?.name(post.authorId, post.author) || post.author;
 
+  const demoSeedPosts = [
+    {
+        "id": "demo-5eecba8c-0161-4f27-8f9b-86412faacac8",
+        "kind": "lost",
+        "title": "폴로 지갑",
+        "body": "검정, 폴로",
+        "author": "사용자",
+        "authorType": "게스트",
+        "createdAt": 1795863045699,
+        "legacyLikes": 0,
+        "legacyComments": 0,
+        "photoUrl": "assets/demo-posts/lost.jpg",
+        "status": "open",
+        "itemCategory": "지갑/카드",
+        "zone": "정문 · 글로벌페어",
+        "eventTime": "2026-11-27T19:50",
+        "place": "정문 근처",
+        "lostType": "분실물",
+        "aiTags": {
+            "itemCategory": "지갑/카드",
+            "item": "지갑",
+            "colors": [
+                "검정"
+            ],
+            "brands": [
+                "폴로"
+            ],
+            "zone": "정문 · 글로벌페어",
+            "place": "정문 근처",
+            "keywords": [
+                "정문"
+            ],
+            "source": "rule"
+        }
+    },
+    {
+        "id": "demo-7f3da831-f767-40e9-a6aa-bfe9d36e208a",
+        "kind": "missing",
+        "title": "주토피아 근처 5세 남아 찾습니다",
+        "body": "빨간 반팔에 노란 반바지",
+        "author": "사용자",
+        "authorType": "게스트",
+        "createdAt": 1795862227799,
+        "legacyLikes": 0,
+        "legacyComments": 0,
+        "photoUrl": "assets/demo-posts/missing.jpg",
+        "status": "open",
+        "zone": "주토피아",
+        "eventTime": "2026-11-28T19:35",
+        "childName": "짱구",
+        "guardianContact": "010-1234-5678",
+        "age": "5",
+        "gender": "남성",
+        "place": "주토피아 대기라인"
+    },
+    {
+        "id": "demo-a3181949-7f58-4a90-91f5-a481f200b838",
+        "kind": "free",
+        "title": "출근길에 들을 노래 추천해줘!",
+        "body": "요즘 같은 노래만 반복해서 듣고 있어. 아침에 기분 좋아지는 노래 있으면 하나씩 추천 부탁해",
+        "author": "사용자",
+        "authorType": "게스트",
+        "createdAt": 1795861539029,
+        "legacyLikes": 1,
+        "legacyComments": 0
+    },
+    {
+        "id": "demo-c25eeaad-db09-4cd0-989d-7604a9661ed3",
+        "kind": "free",
+        "title": "쉬는 시간에 뭐 해?",
+        "body": "요즘은 쉬는 시간마다 파크톡 동물 방 들어가서 판다 구경 중이야 ㅋㅋ 다들 쉬는 시간 어떻게 보내?",
+        "author": "사용자",
+        "authorType": "게스트",
+        "createdAt": 1795861522020,
+        "legacyLikes": 1,
+        "legacyComments": 0
+    },
+    {
+        "id": "demo-20901e6e-a35c-4618-be92-e0f20a3d3572",
+        "kind": "free",
+        "title": "첫 근무 마쳤다!",
+        "body": "아직 모르는 게 많아서 정신없이 지나갔지만, 옆에서 도와주신 분들 덕분에 무사히 마쳤어. 앞으로 잘 부탁해!",
+        "author": "사용자",
+        "authorType": "게스트",
+        "createdAt": 1795861511760,
+        "legacyLikes": 0,
+        "legacyComments": 0
+    },
+    {
+        "id": "demo-cc62c9a6-bb4a-4159-89ef-04164cde46b3",
+        "kind": "free",
+        "title": "오늘 퇴근길 하늘 봤어?",
+        "body": "노을이 정말 예쁘더라. 바쁜 하루였는데 잠깐 보고 기분 좋아졌어 ㅎㅎ 다들 오늘도 수고했어!",
+        "author": "사용자",
+        "authorType": "게스트",
+        "createdAt": 1795861499774,
+        "legacyLikes": 0,
+        "legacyComments": 0
+    }
+];
+
   let data = read(KEY, null);
   if (Array.isArray(data)) {
     data = data.map((p) => (p.kind === 'department' ? { ...p, kind: 'question' } : p));
@@ -136,7 +237,22 @@
         replies: [],
       })),
     );
+    data.push(...demoSeedPosts);
     localStorage.setItem(KEY, JSON.stringify(data));
+  }
+
+  // Add demo posts to older local stores too, without duplicating user-created copies.
+  const onlyOriginalExamples = data.length > 0 && data.length <= 2 && data.every((post) =>
+    !post.createdAt && ['오늘 하루도 모두 수고했어요!', '첫 출근 전에 준비하면 좋은 것들'].includes(post.title),
+  );
+  const missingDemoPosts = onlyOriginalExamples
+    ? demoSeedPosts.filter((seed) => !data.some((post) =>
+      post.id === seed.id || (post.kind === seed.kind && post.title === seed.title && post.body === seed.body),
+    ))
+    : [];
+  if (missingDemoPosts.length) {
+    data.push(...missingDemoPosts);
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* Keep in-memory demo posts. */ }
   }
 
   const persist = () => {
