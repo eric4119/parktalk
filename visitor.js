@@ -704,7 +704,9 @@ ${group.consent
   function initSimMemberMarkers() {
     if (!naverMap || !group) return;
     clearMemberMarkers();
-    const others = (group.members || []).slice(1); // 본인 제외
+    const realOthers = (group.members || []).filter(m => m !== userName);
+    const simCount = Math.max(realOthers.length, (group.memberCount || 2) - 1);
+    const others = Array.from({ length: simCount }, (_, i) => realOthers[i] || `일행${i + 1}`);
     if (!others.length) return;
 
     // 각 멤버를 에버랜드 내 고정 시작 좌표에 배치
@@ -1063,6 +1065,7 @@ ${group.consent
         source: "created",
         consent: !!localStorage.getItem(CONSENT_KEY),
         members: [userName],
+        memberCount,
         expiresAt: midnightTonight(),
       };
       gps = null;
