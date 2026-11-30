@@ -1,4 +1,4 @@
-const CACHE = "parktalk-v75-topbar-pad";
+const CACHE = "parktalk-v76-menu-ai";
 const APP_FILES = [
   "./", "./index.html", "./app.html", "./style.css",
   "./auth.css", "./visitor.css", "./theme.css", "./cast-features.css", "./fresh-ui.css",

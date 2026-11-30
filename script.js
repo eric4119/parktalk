@@ -288,12 +288,25 @@ async function askAssistant(question) {
   }
   // 현재 모드에서 볼 수 있는 게시글만 검색된다(캐스트 전용 게시판은 방문객에게 안 보임).
   const posts = window.ParkBoards?.search?.(text, 3) || [];
+
+  // 식단 관련 질문이면 오늘 메뉴를 AI context로 포함
+  let menu = null;
+  if (/식당|식단|메뉴|밥|점심|저녁|석식|중식|칼로리/.test(text) && window.ParkData) {
+    const today = window.ParkData.todayKey?.();
+    const items = today ? window.ParkData.menusFor?.(today) : [];
+    if (items?.length) {
+      menu = `[${today} 식단]\n` + items.map((m) =>
+        `${m.restaurant} ${m.meal} ${m.course}: ${(m.items || []).join(', ')}${m.kcal ? ` (${m.kcal})` : ''}`
+      ).join('\n');
+    }
+  }
+
   let result = null;
   try {
     const response = await fetch("api/assistant", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: text, history, role: window.ParkAuth?.role() || "cast", posts }),
+      body: JSON.stringify({ question: text, history, role: window.ParkAuth?.role() || "cast", posts, menu }),
     });
     const body = await response.json().catch(() => ({}));
     if (response.ok && body.answer) {
