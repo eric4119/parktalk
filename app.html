@@ -104,15 +104,20 @@
         if (window.matchMedia("(max-width: 520px)").matches) {
           stage.style.width = "";
           stage.style.height = "";
+          phone.style.width = "";
+          phone.style.height = "";
           phone.style.transform = "";
           return;
         }
-        // Keep the iframe at a real 393 × 852 CSS-pixel phone viewport while scaling its frame.
-        const scale = Math.min(1, (window.innerWidth - 32) / 423, (window.innerHeight - 32) / 882);
-        stage.style.width = `${423 * scale}px`;
-        stage.style.height = `${882 * scale}px`;
-        phone.style.transformOrigin = "top left";
-        phone.style.transform = `scale(${scale})`;
+        // 창이 작으면 폰 틀을 transform: scale()로 줄이지 않고 높이만 줄인다.
+        // (축소된 화면 안에서는 네이버 지도가 타일 위치를 잘못 계산해 하얗게 뜨는 문제가 있음)
+        const width = Math.min(423, window.innerWidth - 32);
+        const height = Math.min(882, window.innerHeight - 32);
+        stage.style.width = `${width}px`;
+        stage.style.height = `${height}px`;
+        phone.style.width = `${width}px`;
+        phone.style.height = `${height}px`;
+        phone.style.transform = "";
       }
       fitPreview();
       window.addEventListener("resize", fitPreview);

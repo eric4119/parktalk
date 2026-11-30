@@ -83,7 +83,7 @@
       <h3>${esc(item.name)}</h3>
       <p class="ps-meta">${hours ? `운영 ${esc(hours)}` : "운영시간 정보 없음"}${item.useCond ? ` · ${esc(cut(item.useCond, 40))}` : ""}</p>
       ${menu || (item.tags.length ? `<p class="ps-tags">${item.tags.slice(0, 5).map((tag) => `#${esc(tag)}`).join(" ")}</p>` : item.desc ? `<p class="ps-desc">${esc(cut(item.desc, 70))}</p>` : "")}
-      <div class="ps-actions"><a class="ps-button" href="${esc(P.mapUrl(item))}" target="_blank" rel="noopener">${item.loc.length > 1 ? "공식 지도에서 보기" : "지도에서 위치 보기"}</a></div>
+      <div class="ps-actions">${item.loc.length ? `<button type="button" class="ps-button" data-ps-map="${esc(item.id)}">지도에서 보기${item.loc.length > 1 ? ` (${item.loc.length}곳)` : ""}</button>` : ""}<a class="ps-link ps-link--official" href="${esc(P.mapUrl(item))}" target="_blank" rel="noopener">공식 지도 ↗</a></div>
     </article>`;
   }
   function officialCard(item) {
@@ -183,6 +183,63 @@
     if (input && !queries[mode]) input.focus({ preventScroll: true });
   }
 
+  // ---- 앱 안 지도(네이버 지도): 장소 카드의 '지도에서 보기' ----
+  // 일반 사용자 모드 '지도' 탭과 같은 네이버 지도 API(index.html에서 불러옴)를 쓰고, 그룹이 없어도 바로 열린다.
+  let overlay = null;
+  function closeMap() {
+    overlay?.remove();
+    overlay = null;
+    document.removeEventListener("keydown", onMapKey);
+  }
+  function onMapKey(event) { if (event.key === "Escape") closeMap(); }
+  function openMap(id) {
+    const item = window.ParkPlaces.state.items.find((place) => place.id === id);
+    if (!item || !item.loc.length) return;
+    closeMap();
+    const P = window.ParkPlaces;
+    const hours = P.hours(item);
+    overlay = document.createElement("div");
+    overlay.className = "ps-map";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", `${item.name} 지도`);
+    overlay.innerHTML = `<div class="ps-map__bar"><button type="button" class="srch-back" data-ps-map-close aria-label="검색 결과로 돌아가기">${icon("back")}</button><strong>${esc(item.name)}</strong></div>
+      <div class="ps-map__canvas" id="psMapCanvas"><p class="ps-note">지도를 불러오는 중이에요…</p></div>
+      <div class="ps-map__sheet">
+        <div class="ps-place__top"><span class="ps-pill">${esc(item.cats.join(" · "))}</span><span class="ps-zone">${esc(item.loc.length > 1 ? `파크 안 ${item.loc.length}곳` : item.zone)}</span></div>
+        <h3>${esc(item.name)}</h3>
+        <p class="ps-meta">${hours ? `운영 ${esc(hours)}` : "운영시간 정보 없음"}</p>
+        ${menuLine(item, queries.visitor || queries.cast)}
+        <a class="ps-link" href="${esc(P.mapUrl(item))}" target="_blank" rel="noopener">에버랜드 공식 지도에서 보기 ↗</a>
+      </div>`;
+    document.body.append(overlay);
+    document.addEventListener("keydown", onMapKey);
+    drawMap(item, 0);
+  }
+  function drawMap(item, tries) {
+    const box = document.getElementById("psMapCanvas");
+    if (!box || !overlay) return;
+    const maps = window.naver?.maps;
+    if (!maps) {
+      // 네이버 지도 스크립트가 아직 없거나 막혔으면 잠깐 기다렸다가, 끝내 없으면 공식 지도 링크만 남긴다.
+      if (tries < 25) return setTimeout(() => drawMap(item, tries + 1), 200);
+      box.innerHTML = '<p class="ps-note">지도를 불러오지 못했어요. 아래 공식 지도 링크로 위치를 확인해 주세요.</p>';
+      return;
+    }
+    box.innerHTML = "";
+    box.style.display = "block"; // 안내 문구 가운데 정렬용 flex를 풀어 지도가 칸을 꽉 채우게 한다
+    const points = item.loc.map(([lat, lng]) => new maps.LatLng(lat, lng));
+    const map = new maps.Map(box, { center: points[0], zoom: 17 });
+    points.forEach((position, i) => new maps.Marker({
+      position, map, title: item.name,
+      icon: { content: `<div class="ps-pin">${points.length > 1 ? i + 1 : "📍"}</div>`, anchor: new maps.Point(16, 32) },
+    }));
+    if (points.length > 1) {
+      const bounds = new maps.LatLngBounds(points[0], points[0]);
+      points.forEach((p) => bounds.extend(p));
+      map.fitBounds(bounds, { top: 40, right: 40, bottom: 40, left: 40 });
+    }
+  }
+
   document.addEventListener("input", (event) => {
     const mode = event.target.dataset?.psInput;
     if (mode) { queries[mode] = event.target.value; refresh(mode); }
@@ -195,6 +252,9 @@
     document.getElementById(`psInput-${mode}`)?.blur(); // 모바일 키보드를 내려 결과가 보이게
   });
   document.addEventListener("click", (event) => {
+    const mapButton = event.target.closest("[data-ps-map]");
+    if (mapButton) return openMap(mapButton.dataset.psMap);
+    if (event.target.closest("[data-ps-map-close]")) return closeMap();
     const remove = event.target.closest("[data-ps-remove]");
     if (remove) {
       event.stopPropagation();
@@ -207,5 +267,5 @@
     if (chip) { remember(chip.dataset.psQuery); setQuery(chip.dataset.psMode, chip.dataset.psQuery); }
   });
 
-  window.ParkSearch = { page, focus, setQuery, run, ready, isReady, remember, recent, loadOfficial };
+  window.ParkSearch = { page, focus, setQuery, run, ready, isReady, remember, recent, loadOfficial, openMap, closeMap };
 })();
