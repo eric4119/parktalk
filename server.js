@@ -12,7 +12,7 @@ const port = Number(process.env.PORT || 8788);
 const PROVIDERS = {
   gemini: {
     key: process.env.GEMINI_API_KEY || "",
-    model: process.env.GEMINI_MODEL || "gemini-3.1-flash-lite",
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
     baseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta",
   },
   anthropic: {
