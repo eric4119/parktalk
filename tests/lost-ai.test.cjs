@@ -140,6 +140,21 @@ test('"푸마 신발" finds the Puma sneakers, not a red bag of the same categor
   assert.ok(M.score(redBag, bag).score >= 3 && M.score(redBag, shoe).score < 3);
 });
 
+test('"빨간 가방" skips red sneakers even when the post is filed under 기타 소지품', () => {
+  const probe = { kind: 'lost', lostType: '분실물', title: '빨간 가방', itemCategory: '가방/의류', aiTags: M.clean({ itemCategory: '가방/의류', item: '가방', colors: ['빨강'], keywords: ['빨간', '가방'] }) };
+  const shoe = { id: 's', kind: 'lost', lostType: '습득물', title: '[습득] 빨간색 푸마 운동화', itemCategory: '기타 소지품', aiTags: M.clean({ item: '운동화', colors: ['빨강'], brands: ['푸마'], keywords: ['빨간색', '운동화'] }) };
+  const duffel = { id: 'd', kind: 'lost', lostType: '습득물', title: '[습득] 빨간색 더플백', itemCategory: '가방/의류', aiTags: M.clean({ item: '더플백', colors: ['빨강'] }) };
+  const s = M.score(probe, shoe);
+  assert.equal(s.mismatch, true);
+  assert.equal(s.strong, false);
+  const d = M.score(probe, duffel);
+  assert.equal(d.mismatch, false);
+  assert.ok(d.strong && d.score > s.score);
+  // 같은 종류 안의 다른 이름(가방 ↔ 백팩)은 다른 물건으로 보지 않는다
+  const backpack = { id: 'k', kind: 'lost', lostType: '습득물', title: '빨간 백팩', itemCategory: '가방/의류', aiTags: M.clean({ item: '백팩', colors: ['빨강'] }) };
+  assert.equal(M.score(probe, backpack).mismatch, false);
+});
+
 test('Gemini 503 (busy) is retried automatically', async () => {
   let calls = 0;
   const fake = http.createServer((req, res) => {

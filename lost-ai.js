@@ -256,6 +256,8 @@
   const EMPTY_FIND = () => ({ text: "", cat: "", zone: "", date: "", photo: "", file: null, tags: null, searched: false, loading: "", visual: {}, note: "" });
   const find = EMPTY_FIND();
   let searchSeq = 0; // 초기화 뒤에 늦게 도착한 AI 응답은 버린다
+  // 찾기 화면에서 '글 보기'로 나갔으면, 글 상세에서 뒤로 갈 때 찾기 화면(결과 그대로)으로 돌아온다.
+  let returnToFind = false;
   let lastCtx = { posts: [], me: null, isCast: false };
 
   // 사진을 긴 변 512px JPEG로 줄인다(AI에 보내는 양과 무료 사용량을 줄이기 위해).
@@ -299,7 +301,8 @@
       const reasons = hit ? [...m.reasons, "검색어 포함"] : m.reasons;
       const visual = find.visual[post.id];
       // 종류만 같고 다른 근거가 없는 약한 결과는 숨긴다(사진 비교에서 비슷하다고 한 건 남긴다).
-      const strong = m.strong || hit > 0 || (visual && visual.likelihood !== "low");
+      // 물건 종류가 아예 다르면(가방 ↔ 운동화) 검색어나 색이 겹쳐도 숨긴다. 사진 비교가 '같은 물건'이라고 한 경우만 남긴다.
+      const strong = (visual && visual.likelihood === "high") || (!m.mismatch && (m.strong || hit > 0 || (visual && visual.likelihood !== "low")));
       return { post, score, strong, percent: Math.min(99, m.percent + hit * 5), reasons };
     }).filter((r) => r.strong && r.score >= 3)
       .sort((a, b) => (find.visual[b.post.id]?.rank ?? 0) - (find.visual[a.post.id]?.rank ?? 0) || b.score - a.score)
@@ -684,6 +687,13 @@
   document.addEventListener("click", (event) => {
     const fillButton = event.target.closest("[data-lost-ai-fill]");
     if (fillButton) { event.preventDefault(); fill(fillButton); return; }
+    if (event.target.closest("[data-pb-back]") && returnToFind) {
+      returnToFind = false;
+      setTimeout(() => openSheet("find"), 0); // 게시판이 먼저 목록으로 돌아간 뒤에 연다
+      return;
+    }
+    // 다른 화면으로 이동하면 돌아올 곳을 잊는다.
+    if (event.target.closest("[data-nav],[data-pv-view],[data-pv-board],[data-board-section],[data-lost-find-open]")) returnToFind = false;
     if (event.target.closest("[data-lost-find-open]")) { openSheet("find"); return; }
     if (event.target.closest("[data-lost-mine-open]")) { openSheet("mine"); return; }
     if (event.target.closest("[data-lost-requests-open]")) { openSheet("requests"); return; }
@@ -698,7 +708,10 @@
     if (resolveBtn) { if (window.ParkBoards?.resolveLost?.(resolveBtn.dataset.lostResolve)) { window.parkToast?.("인계 완료로 처리했어요."); refreshSheet(); } return; }
     if (event.target.closest("[data-lost-find-reset]")) { resetFind(true); sheet?.querySelector('[name="q"]')?.focus(); return; }
     // 찾기 화면에서 글을 열면 화면을 닫고(결과는 남김) 게시판의 글 상세로 간다.
-    if (sheet && event.target.closest("[data-pb-post]") && sheet.contains(event.target)) closeSheet(false);
+    if (sheet && event.target.closest("[data-pb-post]") && sheet.contains(event.target)) {
+      returnToFind = sheetKind === "find";
+      closeSheet(false);
+    }
     const claim = event.target.closest("[data-lost-claim]");
     if (claim) { openClaim(claim.dataset.lostClaim); return; }
     const ok = event.target.closest("[data-lost-claim-ok]");
@@ -730,5 +743,11 @@
     }
   });
 
+  // 휴대폰·브라우저의 뒤로가기로 글 상세를 나갈 때도 찾기 화면으로 돌아온다.
+  window.addEventListener("popstate", () => {
+    if (!returnToFind) return;
+    returnToFind = false;
+    setTimeout(() => openSheet("find"), 0);
+  });
   window.ParkLostAI = { formBox, tags, panel, banner, afterSave, fill, searchPanel, findButton, openFind, closeFind, _find: find };
 })();

@@ -606,6 +606,17 @@ ${group.consent
     } catch { return false; }
   }
 
+  // 그룹에 참여하면 Firebase의 멤버 목록(info/members)에도 내 이름을 넣는다.
+  // 넣지 않으면 다른 기기는 참여를 모르고, 내 기기도 info 리스너가 예전 목록으로 되돌려 버린다.
+  // transaction: 두 사람이 동시에 참여해도 서로의 이름을 덮어쓰지 않게 한다.
+  function addMemberFb(code, fallbackMembers) {
+    if (!initFb()) return;
+    fbDb.ref(`groups/${code}/info/members`).transaction((list) => {
+      const members = Array.isArray(list) ? list : fallbackMembers;
+      return members.includes(userName) ? members : [...members, userName];
+    });
+  }
+
   function listenGroupInfo() {
     if (!group?.code || !initFb()) return;
     if (fbInfoRef) return;
@@ -1082,6 +1093,7 @@ ${group.consent
         group = { name: local.name, code, source: "joined", consent: !!localStorage.getItem(CONSENT_KEY), members: [...new Set([...(local.members || []), userName])], expiresAt: local.expiresAt };
         saveDemoGroups({ ...demoGroups(), [code]: { ...local, members: group.members } });
         gps = null; saveGroup(group); sessionStorage.removeItem(INVITE);
+        addMemberFb(code, group.members);
         setView("group");
         toast("그룹에 참여했어요!");
       } else if (initFb()) {
@@ -1091,6 +1103,7 @@ ${group.consent
           if (!fb) return toast("그룹을 찾을 수 없어요. 코드를 확인해 주세요.");
           group = { name: fb.name, code, source: "joined", consent: !!localStorage.getItem(CONSENT_KEY), members: [...new Set([...(fb.members || []), userName])], expiresAt: fb.expiresAt };
           gps = null; saveGroup(group); sessionStorage.removeItem(INVITE);
+          addMemberFb(code, group.members);
           setView("group");
           toast("그룹에 참여했어요!");
         }).catch(() => toast("그룹 조회 중 오류가 발생했어요."));
