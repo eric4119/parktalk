@@ -188,7 +188,6 @@ ${rightIcons}
       <div class="pv-section-heading">
 <h2>일행과 연결하기</h2>
 </div>
-      <button type="button" class="pv-discover-card" data-pv-view="explore">${icon("search")}<span><strong>통합 검색</strong><small>음식·놀이기구·동물·이용 안내를 한 번에 찾기</small></span>${icon("arrow")}</button>
       ${
         group
           ? `<div class="pv-current-group">
