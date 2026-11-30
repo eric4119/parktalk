@@ -1,4 +1,4 @@
-const CACHE = "parktalk-v73-group-sim";
+const CACHE = "parktalk-v74-safe-area";
 const APP_FILES = [
   "./", "./index.html", "./app.html", "./style.css",
   "./auth.css", "./visitor.css", "./theme.css", "./cast-features.css", "./fresh-ui.css",

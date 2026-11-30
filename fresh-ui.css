@@ -296,7 +296,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (max-width: 700px) {
   .cast-mobile-brand { height: 58px; padding: 6px 18px 0; background: #ffffff; }
   .cast-mobile-brand img { width: 124px; height: 48px; }
-  .topbar { height: 62px; background: #ffffff; border-color: var(--park-line); }
+  .topbar { height: calc(62px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); background: #ffffff; border-color: var(--park-line); }
   main { padding: 0 20px 35px; }
   #view { padding-top: 40px; padding-bottom: calc(102px + env(safe-area-inset-bottom)); }
   .page-head { margin-bottom: 23px; }
