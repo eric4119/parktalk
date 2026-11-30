@@ -236,7 +236,10 @@
   justify-content: center;
   text-align: center;
   width: 100%;
-  margin: 0 auto 14px !important;
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: clamp(96px, 14vh, 155px) 16px 0;
+  margin: 0 auto 8px !important;
 }
 
 .auth-hero__logo {
