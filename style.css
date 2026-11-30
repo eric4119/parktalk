@@ -809,7 +809,7 @@ dialog h2 {
   .cast-bottom-tab.active { background: #f0ecff; color: #7052dd; }
   .sidebar {
     position: fixed;
-    z-index: 5;
+    z-index: 60;
     left: -245px;
     box-shadow: 10px 0 30px #2222;
     transition: left 0.2s;

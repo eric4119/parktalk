@@ -739,6 +739,7 @@ body:has(.pb-detail-page) .pv-header .pv-header-brand { display: none; }
 .cast-mode-switch {
   display: none;
 }
+.cast-mode-switch[hidden] { display: none !important; }
 @media (max-width: 700px) {
   .cast-mode-switch {
     display: flex;
@@ -823,8 +824,8 @@ body:has(.pb-detail-page) .pv-header .pv-header-brand { display: none; }
 /* Compact top-level pages and keep their heading rhythm consistent. */
 .topbar-brand-icon, .pv-header-brand-icon {
   display: block;
-  width: 48px;
-  height: 32px;
+  width: 72px;
+  height: 44px;
   object-fit: contain;
   flex: none;
 }

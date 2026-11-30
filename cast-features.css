@@ -114,25 +114,27 @@
 .chat-source-link { border: 0; background: rgba(0,0,0,.05); border-radius: 8px; padding: 4px 8px; font-size: 11px; text-align: left; cursor: pointer; color: inherit; }
 .chat-source-link:hover { background: rgba(0,0,0,.1); }
 
-/* 식당 메뉴 */
+/* 사원식당 식단 */
 .menu-date-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .menu-date-nav button { min-width: 40px; }
-.menu-day-card { margin-bottom: 12px; }
-.menu-meal { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
-.menu-meal .pill { white-space: nowrap; flex-shrink: 0; }
-.menu-meal p { margin: 2px 0 0; line-height: 1.6; }
-
-/* 사원식당 식단 */
 .menu-date-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; }
 .menu-date-chips button { flex: 0 0 auto; padding: 6px 10px; font-size: 12px; }
+.menu-day-card { margin-bottom: 12px; }
 .menu-hours { font-size: 12px; margin: 4px 0 6px; }
 .menu-meal-title { font-size: 14px; margin: 12px 0 6px; color: #b5651d; }
-.menu-course { border-top: 1px solid #eee; padding: 8px 0; }
-.menu-course__head { display: flex; justify-content: space-between; align-items: center; }
-.menu-course p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; }
-.menu-plus { color: #8a5a00; font-size: 12px !important; }
-.menu-notes { margin-top: 10px; font-size: 12px; color: #5b6275; }
-.menu-notes p { margin: 6px 0 0; line-height: 1.5; }
+.menu-course-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; }
+.menu-course { min-width: 0; padding: 13px 14px; border: 1px solid #eee8dc; border-radius: 14px; background: #fffdf9; }
+.menu-course__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.menu-course__head strong { color: #9b671b; font-size: 12px; }
+.menu-kcal { flex: none; color: #948b7b; font-size: 11px; }
+.menu-course p { margin: 0; line-height: 1.55; }
+.menu-course__main { margin-top: 8px !important; color: #332c22; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.menu-course__sides { margin-top: 6px !important; color: #746b5e; font-size: 12px; overflow-wrap: anywhere; }
+.menu-course__sides span { color: #d1a945; }
+.menu-plus { margin-top: 8px !important; color: #855e19; font-size: 11px; }
+.menu-notes { margin-top: 18px; padding-top: 12px; border-top: 1px solid #f0e9dc; color: #746b5e; font-size: 11px; }
+.menu-notes summary { cursor: pointer; font-weight: 700; }
+.menu-notes p { margin: 7px 0 0; line-height: 1.55; }
 
 /* 통합 검색 결과(캐스트·일반 사용자 공용, park-search.js) — 검색창·최근/인기 검색어는 fresh-ui.css의 .srch-* 를 그대로 쓴다 */
 .ps-body { padding: 0 0 24px; }

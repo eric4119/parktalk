@@ -199,10 +199,12 @@ function todayMenuPreview() {
 <ul class="menu-preview">${courses.map((m) => `<li><span class="pill">${esc(m.course || m.meal)}</span><span>${esc(m.items[0])}</span></li>`).join("")}</ul>`;
 }
 function menuCourse(m) {
+  const [main, ...sides] = m.items || [];
   return `<div class="menu-course">
-<div class="menu-course__head"><span class="pill">${esc(m.course || m.meal)}</span>${m.kcal ? `<small class="muted">${esc(m.kcal)}</small>` : ""}</div>
-<p>${m.items.map(esc).join(" · ")}</p>
-${m.plus ? `<p class="menu-plus">Plus ${esc(m.plus)}</p>` : ""}
+<div class="menu-course__head"><strong>${esc(m.course || m.meal)}</strong>${m.kcal ? `<small class="menu-kcal">${esc(m.kcal)}</small>` : ""}</div>
+${main ? `<p class="menu-course__main">${esc(main)}</p>` : ""}
+${sides.length ? `<p class="menu-course__sides">${sides.map(esc).join(' <span aria-hidden="true">·</span> ')}</p>` : ""}
+${m.plus ? `<p class="menu-plus">추가 메뉴 · ${esc(m.plus)}</p>` : ""}
 </div>`;
 }
 function menu() {
@@ -221,7 +223,7 @@ function menu() {
     return `<section class="card padded menu-day-card">
 <h2 style="font-size:17px">${esc(name)}</h2>
 ${r && r.hours.length ? `<p class="muted menu-hours">${r.hours.map(esc).join("<br>")}</p>` : ""}
-${meals.map((meal) => `<h3 class="menu-meal-title">${esc(meal)}</h3>${list.filter((m) => m.restaurant === name && m.meal === meal).map(menuCourse).join("")}`).join("")}
+${meals.map((meal) => `<h3 class="menu-meal-title">${esc(meal)}</h3><div class="menu-course-list">${list.filter((m) => m.restaurant === name && m.meal === meal).map(menuCourse).join("")}</div>`).join("")}
 ${r && r.notes.length ? `<details class="menu-notes"><summary>테이크아웃·원산지·알레르기 안내</summary>${r.notes.map((note) => `<p>${esc(note)}</p>`).join("")}</details>` : ""}
 </section>`;
   }).join("");
@@ -434,7 +436,6 @@ document.addEventListener("click", (e) => {
   }
   else if (b.id === "messagesBtn") go("messages");
   else if (b.id === "noticesBtn") toast("새 알림이 없어요.");
-  else if (b.id === "menuBtn") $(".sidebar").classList.toggle("open");
   else if (b.id === "searchToggleBtn") go("search");
 });
 document.addEventListener("submit", (event) => {
