@@ -1,7 +1,7 @@
 .app[hidden], #authApp[hidden], #visitorApp[hidden] { display: none !important; }
 
 /* ── App & Layout ── */
-.auth-app { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; display: flex; justify-content: center; background: #aaa; }
+.auth-app { min-height: 100vh; font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; display: flex; justify-content: center; background: #aaa; }
 .auth-layout { width: 100%; max-width: 480px; min-height: 100vh; display: flex; flex-direction: column; background: url('assets/park-bg.webp') center top / cover no-repeat !important; position: relative; }
 
 /* 아래로 갈수록 연노란색 그라데이션 — 로그인 텍스트 가독성 */

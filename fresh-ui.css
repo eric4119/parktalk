@@ -21,7 +21,7 @@
   background: #ffffff;
 }
 body, .app, #visitorApp, .auth-app { background: #ffffff; color: var(--park-ink); font-size: 15.5px; }
-body, button, input, textarea, select { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+body, button, input, textarea, select { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #eab308; outline-offset: 2px; }
 
